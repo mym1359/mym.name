@@ -20,9 +20,17 @@ MYM's standard hourly fee, denominated in US dollars.
 
 The lower and upper proposed fees for the same project scope, derived from the **Effort Estimate** and **Base Rate**.
 
+**Work Item**
+
+A deliverable or activity with its own range of working hours. Work item ranges make up the **Effort Estimate**.
+
 **Quote Currency**
 
 The currency MYM selects for a **Quote**. The client's country supplies the default.
+
+**Exchange Rate**
+
+The amount of the **Quote Currency** per US dollar used to convert the **Price Range**. It can be a dated reference rate or a rate MYM enters.
 
 **Quote**
 

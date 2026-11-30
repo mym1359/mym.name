@@ -98,6 +98,9 @@
   "functions": {
     "api/consult.js": {
       "maxDuration": 45
+    },
+    "api/project-quote.js": {
+      "maxDuration": 40
     }
   }
 }

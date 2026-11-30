@@ -53,6 +53,14 @@ The server calls Groq directly using `openai/gpt-oss-120b`. Create a key in a Gr
 - The database enforces identity and ownership for every operation. Private tables have row-level security enabled and no direct client grants. Mutations use typed inputs, atomic transactions, idempotent client identifiers and per-account rate limits. The client renders messages as escaped text.
 - `npm test` runs the migration on embedded PostgreSQL, verifies separate client/administrator access, transactional retries and analytics permissions, and checks bilingual metadata. Live provider acceptance requires a real email/Google sign-in, creating a request, a reply from a separately signed-in administrator and verification of the reply from the client account.
 
+## Project quotes
+
+In the admin workspace, open a consultation and choose **Estimate this request**, or use **Manual estimate** for a project received outside the portal. Clients can include a project type and country with a consultation. The country supplies the default quote currency, which the administrator can change.
+
+Build an editable estimate from a service template or ask the existing Groq model to suggest work items based on the project brief. The USD range is the sum of the low and high hours at USD 30 per hour. The tool uses Frankfurter reference rates when available and accepts manual rates, including Iranian toman and rial. Budget and client relationship are available as context for selecting a final amount.
+
+Generate and edit the Persian quote message before copying it or explicitly confirming delivery to the linked consultation. Drafts stay in the open admin page. Confirmed replies are saved by the existing consultation workspace. The estimate and rate endpoint verifies administrator access using the existing Supabase session. It uses the existing `GROQ_API_KEY` for AI estimates.
+
 ## Site content and domain changes
 
 - The [Installment Repayment Review repository](https://github.com/mym1359/installment-repayment-review) owns the demo, case-study copy, and tests. The site pins a revision in `projects/installment-repayment-review`. To publish a new revision, advance that Git submodule commit and rerun the site tests and build.
