@@ -20,9 +20,13 @@ MYM's standard hourly fee, denominated in US dollars.
 
 The lower and upper proposed fees for the same project scope, derived from the **Effort Estimate** and **Base Rate**.
 
+**Quote Currency**
+
+The currency MYM selects for a **Quote**. The client's country supplies the default.
+
 **Quote**
 
-The fee MYM selects and offers to a client for a defined project scope, expressed in the chosen currency.
+The fee MYM selects and offers to a client for a defined project scope, expressed in the **Quote Currency**.
 
 **Quote Message**
 
