@@ -2,6 +2,7 @@ import { readDraft, clearDraft } from "./chat-draft.mjs";
 import { ui } from "./workspace-copy.mjs";
 import { previewData } from "./preview-data.mjs";
 import { quoteCopy } from "./quote-copy.mjs";
+import { createQuoteDraftStore } from "./quote-drafts.mjs";
 import { countryOptions, readRequestBrief, requestBrief, serviceOptions } from "./quote-model.mjs";
 import { createQuoteWorkspace, quoteOptions } from "./quote-workspace.mjs";
 const root = document.querySelector("#workspace"),
@@ -106,10 +107,11 @@ function summary(m) {
 }
 let chatDraft = null;
 let quoteWorkspace;
-function openQuote(fromRequest) {
+async function openQuote(fromRequest) {
   if (!adminPage || !admin || (fromRequest && !selected)) return;
   quoteWorkspace ??= createQuoteWorkspace({
     lang, escape,
+    draftStore: demo ? null : createQuoteDraftStore(client),
     request: async (body) => {
       const { data, error } = await client.auth.getSession();
       const token = data?.session?.access_token;
@@ -129,12 +131,12 @@ function openQuote(fromRequest) {
     },
   });
   if (!fromRequest) {
-    quoteWorkspace.open({ demo });
+    await quoteWorkspace.open({ demo });
     return;
   }
   const messages = threadMessages.filter((m) => !m.advisor).map((m) => readRequestBrief(m.body));
   const first = messages[0];
-  quoteWorkspace.open({
+  await quoteWorkspace.open({
     target: { id: selected.id, closed: selected.status === "closed" },
     demo,
     subject: selected.subject,
@@ -235,7 +237,7 @@ root.addEventListener("click", async (e) => {
   const op = button.dataset.act;
   if (!op) return;
   if (op === "quote-current" || op === "quote-manual") {
-    openQuote(op === "quote-current");
+    await busy(button, () => openQuote(op === "quote-current"));
     return;
   }
   await busy(button, async () => {

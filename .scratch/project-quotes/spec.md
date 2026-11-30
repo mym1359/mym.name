@@ -54,6 +54,9 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 40. As a MYM administrator, I want to include a delivery schedule and revision allowance in the Quote Terms, so that the client can understand the effort and timeline covered by the price.
 41. As a MYM administrator, I want to record assumptions and exclusions, so that the client can see which prerequisites and boundaries the offer depends on.
 42. As a MYM administrator, I want to include a validity date in the Persian message, so that the client knows how long the offer is available.
+43. As a MYM administrator, I want to save a private Quote Draft and recover it after signing in again, so that I can continue the estimate from another device.
+44. As a MYM administrator, I want linked drafts to reopen from the consultation and recent manual drafts to appear in the manual estimate picker, so that I can find the right project.
+45. As a MYM administrator, I want a stale save to be rejected without deleting local edits, so that a second tab or device cannot silently replace newer work.
 
 ## Implementation Decisions
 
@@ -66,7 +69,7 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 - AI receives the editable project brief and selected service when the administrator requests an estimate. Use the existing Groq model configuration. Validate structured Work Items before displaying them. The administrator can load a service template if AI is unavailable.
 - Require a valid project name and a positive amount within the current Price Range before generating a Quote Message. Changes to price-relevant inputs or the Quote Terms mark a generated message stale until regenerated.
 - Allow a delivery schedule, a revision allowance from zero to 99, assumptions, exclusions and a validity date. Only populated Quote Terms appear in the message. The validity date is selected in the Gregorian calendar and rendered in Persian using the Solar Hijri calendar. Validity is communicated as text in the offer.
-- Estimate and rate requests use the verified Supabase administrator session. The browser keeps draft details in memory for the open page. A portal reply uses the existing consultation message operation and its idempotency behavior.
+- Estimate and rate requests use the verified Supabase administrator session. An unsaved Quote Draft stays in the open page. The administrator can save it to owner-only storage with row-level authorization. Linked requests have one draft per administrator and manual projects have independently selectable drafts. Updates verify the saved revision. A portal reply uses the existing consultation message operation. For a previously saved draft, the reply identifier is recorded before sending so a retry can safely reuse it.
 - Copy works for any current draft. Portal delivery requires an open linked conversation and a separate confirmation. The client sees the confirmed text as an ordinary reply.
 
 ## Testing Decisions
@@ -82,7 +85,7 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 - Country-based price multipliers and automatic discounts based on client budget or relationship.
 - Self-service instant quotes and automatic delivery by email, SMS or external messaging apps.
 - Payments, invoicing, tax calculation and contracts.
-- Persistent quote drafts, cross-device quote editing and version history.
+- Immutable sent quote versions, quote acceptance and decline, and historical analytics.
 
 ## Further Notes
 

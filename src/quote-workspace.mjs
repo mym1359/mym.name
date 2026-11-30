@@ -5,7 +5,7 @@ import {
 } from "./quote-model.mjs";
 import { quoteCopy } from "./quote-copy.mjs";
 
-const termFields = ["timeline", "revisions", "validUntil", "assumptions", "exclusions"];
+import { draftFields, restoreQuoteDraft, termFields } from "./quote-drafts.mjs";
 
 export function quoteOptions(entries, escape, selected = "") {
   return entries.map(([value, label]) =>
@@ -13,7 +13,7 @@ export function quoteOptions(entries, escape, selected = "") {
   ).join("");
 }
 
-export function createQuoteWorkspace({ lang, escape, request, reply }) {
+export function createQuoteWorkspace({ lang, escape, request, reply, draftStore }) {
   const t = quoteCopy[lang];
   const locale = lang === "fa" ? "fa-IR" : "en-US";
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
@@ -34,6 +34,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
       </div>
     </div>
     <form class="stack quote-form">
+      <label class="quote-draft-picker" hidden>${t.savedDrafts}<select name="savedDraft"></select></label>
       <div class="quote-fields">
         <label>${t.subject}<input name="subject" dir="auto" maxlength="160" autofocus></label>
         <label>${t.service}<select name="service">${projectTypes}</select></label>
@@ -95,7 +96,11 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
           <button class="btn outline" type="button" data-quote="cancel">${t.cancel}</button>
         </div>
       </section>
-      <p class="mini">${t.session}</p>
+      <div class="form-actions quote-draft-actions" hidden>
+        <button class="btn outline" type="button" data-quote="save">${t.saveDraft}</button>
+        <button class="link-button" type="button" data-quote="reload">${t.reloadDraft}</button>
+        <p class="mini">${t.session}</p>
+      </div>
     </form>`;
   document.body.append(dialog);
   const query = (selector) => dialog.querySelector(selector);
@@ -106,9 +111,11 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
   const messageBox = query(".quote-message");
   const confirmation = query(".quote-confirm");
   let active;
+  let openRevision = 0;
   let estimateRevision = 0;
   let rateRevision = 0;
   let sending = false;
+  let storing = false;
 
   const money = (amount, currency) => formatMoney(amount, currency, locale);
   const price = () => calculatePrice(active.rows, active.currency, active.rate);
@@ -123,6 +130,9 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
     action("send").disabled = !editable() || sending;
     action("close").disabled = sending;
     action("reset").hidden = Boolean(active.target?.id);
+    action("reload").hidden = !active.target?.id && !active.saved;
+    query(".quote-draft-actions").hidden = !draftStore;
+    query(".quote-draft-picker").hidden = !draftStore || Boolean(active.target?.id);
   }
   function refresh() {
     const result = price();
@@ -148,6 +158,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
     action("add").disabled = active.rows.length >= MAX_LINES;
   }
   function invalidate() {
+    active.unsaved = true;
     active.stale = Boolean(active.message);
     confirmation.hidden = true;
     note("");
@@ -204,43 +215,131 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
       year: "numeric", month: "2-digit", day: "2-digit",
     }).format(new Date());
   }
-  function open({ target = null, demo = false, country = "", service = "custom", subject = "", brief = "" }) {
-    const key = target?.id ?? "manual";
-    let draft = drafts.get(key);
-    if (!draft) {
-      const currency = defaultCurrency(country);
-      draft = {
-        target, demo, country, service, subject, brief, currency,
-        rows: estimateTemplate(service, "fa"),
-        rate: currency === "USD" ? "1" : "",
-        amount: "", rateDate: null, budget: "", relationship: "", message: "",
-        stale: false, sent: false, replyId: null,
-        timeline: "", revisions: "", validUntil: "", assumptions: "", exclusions: "",
-      };
-      drafts.set(key, draft);
-    }
-    draft.target = target;
+  function populate(draft) {
     active = draft;
     ++estimateRevision;
     ++rateRevision;
-    for (const name of ["subject", "brief", "country", "service", "currency", "rate", "budget", "relationship", "amount", "message", ...termFields]) {
-      field(name).value = draft[name];
-    }
+    for (const name of draftFields) field(name).value = draft[name];
+    field("savedDraft").value = draft.saved?.id ?? "";
     query(".quote-terms").open = termFields.some((name) => Boolean(draft[name]));
     setValidityMinimum();
     renderRows();
     showRate();
-    action("estimate").disabled = demo;
-    query("#quote-ai-hint").textContent = demo ? t.aiPreview : t.estimateHint;
+    action("estimate").disabled = draft.demo;
+    query("#quote-ai-hint").textContent = draft.demo ? t.aiPreview : t.estimateHint;
     confirmation.hidden = true;
     note("");
     refresh();
-    dialog.showModal();
     if (!draft.rate) void loadRate();
+  }
+  function makeDraft({ target, demo, country, service, subject, brief }) {
+    const currency = defaultCurrency(country);
+    return {
+      target, demo, country, service, subject, brief, currency,
+      rows: estimateTemplate(service, "fa"),
+      rate: currency === "USD" ? "1" : "",
+      amount: "", rateDate: null, budget: "", relationship: "", message: "",
+      stale: false, sent: false, replyId: null, saved: null, unsaved: false,
+      timeline: "", revisions: "", validUntil: "", assumptions: "", exclusions: "",
+    };
+  }
+  async function listSaved() {
+    const list = await draftStore.listManual();
+    if (active.target?.id || !dialog.open) return;
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: "short" });
+    const options = list.map(({ id, subject, updated_at }) => [
+      id, `${subject?.trim() || t.emptyTitle} · ${date.format(new Date(updated_at))}`,
+    ]);
+    const selected = active.saved?.id ?? "";
+    if (selected && !options.some(([id]) => id === selected))
+      options.unshift([selected, active.subject.trim() || t.emptyTitle]);
+    field("savedDraft").innerHTML = quoteOptions([["", t.choose], ...options], escape, selected);
+  }
+  async function open({ target = null, demo = false, country = "", service = "custom", subject = "", brief = "" }) {
+    const revision = ++openRevision;
+    const key = target?.id ?? "manual";
+    let draft = drafts.get(key);
+    let loadFailed = false;
+    if (!draft) {
+      draft = makeDraft({ target, demo, country, service, subject, brief });
+      if (target?.id && draftStore) {
+        try {
+          const row = await draftStore.loadRequest(target.id);
+          if (row) Object.assign(draft, restoreQuoteDraft(row));
+        } catch {
+          loadFailed = true;
+        }
+      }
+      if (revision !== openRevision) return;
+      drafts.set(key, draft);
+    }
+    draft.target = target;
+    populate(draft);
+    if (!dialog.open) dialog.showModal();
+    if (loadFailed) note(t.draftLoadFailed);
+    if (draftStore && !target?.id) {
+      await listSaved().catch(() => note(t.draftLoadFailed));
+    }
+  }
+  async function manageDraft(operation) {
+    storing = true;
+    ++estimateRevision;
+    ++rateRevision;
+    showRate();
+    query(".quote-form").inert = true;
+    action("close").disabled = true;
+    action("reset").disabled = true;
+    try {
+      await operation();
+    } finally {
+      query(".quote-form").inert = false;
+      action("close").disabled = false;
+      action("reset").disabled = false;
+      storing = false;
+      action("estimate").disabled = active.demo;
+    }
+  }
+  async function saveDraft() {
+    await manageDraft(async () => {
+      try {
+        active.saved = await draftStore.save(active);
+        active.unsaved = false;
+        note(t.saved);
+        if (!active.target?.id) await listSaved().catch(() => {});
+      } catch (error) {
+        note(error.message === "draft_conflict" ? t.draftConflict : t.draftSaveFailed);
+      }
+    });
+  }
+  async function loadSaved(id) {
+    const draft = active;
+    if (draft.unsaved && !window.confirm(t.replaceDraft)) {
+      field("savedDraft").value = draft.saved?.id ?? "";
+      return;
+    }
+    await manageDraft(async () => {
+      try {
+        const target = draft.target;
+        const row = target?.id
+          ? await draftStore.loadRequest(target.id)
+          : await draftStore.loadManual(id);
+        if (!row) { note(t.draftLoadFailed); return; }
+        const loaded = {
+          ...makeDraft({ target, demo: draft.demo, country: "", service: "custom", subject: "", brief: "" }),
+          ...restoreQuoteDraft(row),
+        };
+        drafts.set(target?.id ?? "manual", loaded);
+        populate(loaded);
+      } catch {
+        note(t.draftLoadFailed);
+      } finally {
+        field("savedDraft").value = active.saved?.id ?? "";
+      }
+    });
   }
 
   dialog.addEventListener("submit", (event) => event.preventDefault());
-  dialog.addEventListener("cancel", (event) => { if (sending) event.preventDefault(); });
+  dialog.addEventListener("cancel", (event) => { if (sending || storing) event.preventDefault(); });
   dialog.addEventListener("input", (event) => {
     const input = event.target;
     const row = input.closest("[data-line]");
@@ -264,20 +363,26 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
       if (active.message.trim() !== input.value.trim()) active.sent = false;
       confirmation.hidden = true;
       active.message = input.value;
+      active.unsaved = true;
       panelState();
       return;
     }
     active[input.name] = input.value;
+    active.unsaved = true;
     if (!["budget", "relationship"].includes(input.name)) invalidate();
   });
   dialog.addEventListener("change", (event) => {
     const { name, value } = event.target;
-    if (name === "country") {
+    if (name === "savedDraft") {
+      if (value && value !== active.saved?.id) void loadSaved(value);
+    } else if (name === "country") {
+      active.unsaved = true;
       active.country = value;
       selectCurrency(defaultCurrency(value));
     } else if (name === "currency") {
       selectCurrency(value);
     } else if (name === "service") {
+      active.unsaved = true;
       active.service = value;
       ++estimateRevision;
     }
@@ -322,6 +427,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
     });
     if (message !== active.message) active.sent = false;
     active.message = message;
+    active.unsaved = true;
     active.stale = false;
     field("message").value = message;
     confirmation.hidden = true;
@@ -341,8 +447,18 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
     field("message").readOnly = true;
     panelState();
     try {
+      if (draft.saved) draft.saved = await draftStore.save(draft);
       await reply(draft.target.id, draft.replyId.id, text);
       draft.sent = true;
+      draft.unsaved = true;
+      if (draft.saved) {
+        try {
+          draft.saved = await draftStore.save(draft);
+          draft.unsaved = false;
+        } catch {
+          // The saved reply ID still makes retrying the confirmed text idempotent.
+        }
+      }
       confirmation.hidden = true;
       note(t.sent);
     } catch {
@@ -355,15 +471,17 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
   }
   dialog.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-quote]");
-    if (!button || sending) return;
+    if (!button || sending || storing) return;
     const op = button.dataset.quote;
     if (op === "close") dialog.close();
     if (op === "reset" && window.confirm(t.resetConfirm)) {
       const demo = active.demo;
       drafts.delete("manual");
       dialog.close();
-      open({ demo });
+      await open({ demo });
     }
+    if (op === "save" && draftStore) await saveDraft();
+    if (op === "reload" && draftStore) await loadSaved(active.saved?.id);
     if (op === "template") {
       ++estimateRevision;
       replaceRows(estimateTemplate(active.service, "fa"));

@@ -36,6 +36,10 @@ The amount of the **Quote Currency** per US dollar used to convert the **Price R
 
 The fee MYM selects and offers to a client for a defined project scope, expressed in the **Quote Currency**.
 
+**Quote Draft**
+
+MYM’s editable estimate and proposal details before or between client replies. A saved draft is private to the administrator who owns it.
+
 **Quote Terms**
 
 The optional delivery schedule, revision rounds, assumptions, exclusions and validity date that apply to a **Quote**.

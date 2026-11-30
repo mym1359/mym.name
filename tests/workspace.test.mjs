@@ -79,6 +79,49 @@ test("Workspace migration, isolation and consultation lifecycle on PostgreSQL", 
         assert.equal((await q("select * from mym_list_requests()")).length, 1);
       },
     );
+    await t.test("Quote drafts are private, durable, and reject stale writes", async () => {
+      await role("postgres");
+      await db.exec(await readFile(
+        new URL("../supabase/migrations/20261130201006_quote_drafts.sql", import.meta.url),
+        "utf8",
+      ));
+      const manual = crypto.randomUUID();
+      const linked = crypto.randomUUID();
+      const payload = JSON.stringify({ subject: "Persian chat", amount: "900" });
+      const insert = (id, requestId = null) => q(
+        "insert into mym_quote_drafts(id,request_id,payload) values($1,$2,$3) returning revision",
+        [id, requestId, payload],
+      );
+
+      await role("authenticated", staff);
+      assert.equal(Number((await insert(manual))[0].revision), 1);
+      assert.equal(Number((await insert(linked, thread))[0].revision), 1);
+      await assert.rejects(insert(crypto.randomUUID(), thread), /unique/i);
+      await role("authenticated", id1);
+      assert.deepEqual(await q("select id from mym_quote_drafts"), []);
+      await assert.rejects(insert(crypto.randomUUID()), /row-level security/i);
+
+      await role("postgres");
+      await q("insert into mym_private.administrators values ($1)", [id2]);
+      await role("authenticated", id2);
+      assert.deepEqual(await q("select id from mym_quote_drafts"), []);
+      await role("postgres");
+      await q("delete from mym_private.administrators where user_id=$1", [id2]);
+
+      await role("anon");
+      await assert.rejects(q("select id from mym_quote_drafts"), /permission denied/i);
+      await role("authenticated", staff);
+      const rows = await q("select subject,payload from mym_quote_drafts where request_id=$1", [thread]);
+      assert.deepEqual(rows, [{ subject: "Persian chat", payload: JSON.parse(payload) }]);
+
+      const save = () => q(
+        "update mym_quote_drafts set payload=$2 where id=$1 and revision=1 returning revision",
+        [manual, JSON.stringify({ subject: "Updated project" })],
+      );
+      assert.equal(Number((await save())[0].revision), 2);
+      assert.deepEqual(await save(), []);
+      await assert.rejects(q("update mym_quote_drafts set revision=0"), /permission denied/i);
+    });
     await t.test(
       "Another client cannot read or alter a conversation, grant roles or read totals",
       async () => {
