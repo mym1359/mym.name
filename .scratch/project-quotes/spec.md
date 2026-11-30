@@ -89,3 +89,4 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 - This spec records the workflow already released to the existing site. The triage status describes the completeness of this specification.
 - The initial release passed the site build and 30 automated tests. A Chromium acceptance run used test data and mocked service responses to exercise estimates, rates, confirmed replies and copying. Production checks verified the deployed admin and portal routes and rejection of requests without a valid session. The authenticated production flow was not exercised.
 - [Released code](https://github.com/mym1359/mym.name/commit/f2a31df9fa799d9c0d1f496c65976c67052366d6)
+- [Product benchmark and follow-up options](./research.md)
