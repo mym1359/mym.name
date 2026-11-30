@@ -128,9 +128,22 @@ export function formatMoney(amount, currency, locale = "fa-IR") {
   return numericLocale.format(amount);
 }
 
-export function persianQuote({ subject, rows, amount, currency }) {
+export function persianQuote({ subject, rows, amount, currency, terms = {} }) {
   const scope = rows.map(({ title }) => `• ${title}`).join("\n");
-  return `سلام، وقت بخیر\n\nممنونم که جزئیات پروژهٔ «${subject.trim()}» را فرستادید. برای محدودهٔ زیر، مبلغ پیشنهادی من ${formatMoney(amount, currency)} است.\n\n${scope}\n\nاگر این محدوده و مبلغ برایتان مناسب است، خوشحال می‌شوم دربارهٔ زمان‌بندی و قدم بعدی هماهنگ کنیم.\n\nبا احترام\nمحمد یداله مقدم`;
+  const revisions = numeric(terms.revisions);
+  const expiry = Date.parse(`${terms.validUntil}T00:00:00Z`);
+  const entries = [
+    ["زمان‌بندی تحویل", terms.timeline?.trim()],
+    ["دورهای بازبینی", Number.isInteger(revisions) ? new Intl.NumberFormat("fa-IR").format(revisions) : ""],
+    ["فرضیات و پیش‌نیازها", terms.assumptions?.trim()],
+    ["خارج از محدوده", terms.exclusions?.trim()],
+    ["اعتبار پیشنهاد تا", Number.isFinite(expiry) ? new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      dateStyle: "long", timeZone: "UTC",
+    }).format(expiry) : ""],
+  ].filter(([, value]) => value);
+  const conditions = entries.map(([label, value]) => `• ${label} — ${value}`).join("\n");
+  const termsBlock = conditions ? `\n\nشرایط پیشنهاد\n${conditions}` : "";
+  return `سلام، وقت بخیر\n\nممنونم که جزئیات پروژهٔ «${subject.trim()}» را فرستادید. برای محدودهٔ زیر، مبلغ پیشنهادی من ${formatMoney(amount, currency)} است.\n\n${scope}${termsBlock}\n\nاگر این محدوده و مبلغ برایتان مناسب است، خوشحال می‌شوم دربارهٔ زمان‌بندی و قدم بعدی هماهنگ کنیم.\n\nبا احترام\nمحمد یداله مقدم`;
 }
 
 export function requestBrief(body, country, service) {

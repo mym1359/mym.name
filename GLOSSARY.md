@@ -36,6 +36,10 @@ The amount of the **Quote Currency** per US dollar used to convert the **Price R
 
 The fee MYM selects and offers to a client for a defined project scope, expressed in the **Quote Currency**.
 
+**Quote Terms**
+
+The optional delivery schedule, revision rounds, assumptions, exclusions and validity date that apply to a **Quote**.
+
 **Quote Message**
 
-The editable Persian message that presents the **Quote** to the client.
+The editable Persian message that presents the **Quote** and any **Quote Terms** to the client.

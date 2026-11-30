@@ -51,6 +51,9 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 37. As a MYM administrator, I want to reopen a draft while the admin page remains open, so that I can switch between requests without losing my work.
 38. As a MYM administrator, I want to reset the manual draft when starting a different off-site project, so that I can reuse the estimator.
 39. As a MYM administrator, I want the estimate form to fit a phone, so that I can prepare an offer away from my desk.
+40. As a MYM administrator, I want to include a delivery schedule and revision allowance in the Quote Terms, so that the client can understand the effort and timeline covered by the price.
+41. As a MYM administrator, I want to record assumptions and exclusions, so that the client can see which prerequisites and boundaries the offer depends on.
+42. As a MYM administrator, I want to include a validity date in the Persian message, so that the client knows how long the offer is available.
 
 ## Implementation Decisions
 
@@ -61,7 +64,8 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 - Country supplies the default Quote Currency. Default to USD when no country is selected. Iran defaults to toman. Budget and relationship are private inputs for the administrator's judgment. The arithmetic uses work hours, the Base Rate and the Exchange Rate.
 - Show a dated Frankfurter reference rate when available. Allow a manual rate in units of the Quote Currency per USD. USD uses a rate of one. Toman and rial use manual rates. Respect the target currency's precision and round converted bounds outward.
 - AI receives the editable project brief and selected service when the administrator requests an estimate. Use the existing Groq model configuration. Validate structured Work Items before displaying them. The administrator can load a service template if AI is unavailable.
-- Require a valid project name and a positive amount within the current Price Range before generating a Quote Message. Changes to price-relevant inputs mark a generated message stale until regenerated.
+- Require a valid project name and a positive amount within the current Price Range before generating a Quote Message. Changes to price-relevant inputs or the Quote Terms mark a generated message stale until regenerated.
+- Allow a delivery schedule, a revision allowance from zero to 99, assumptions, exclusions and a validity date. Only populated Quote Terms appear in the message. The validity date is selected in the Gregorian calendar and rendered in Persian using the Solar Hijri calendar. Validity is communicated as text in the offer.
 - Estimate and rate requests use the verified Supabase administrator session. The browser keeps draft details in memory for the open page. A portal reply uses the existing consultation message operation and its idempotency behavior.
 - Copy works for any current draft. Portal delivery requires an open linked conversation and a separate confirmation. The client sees the confirmed text as an ordinary reply.
 
@@ -70,7 +74,7 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 - Use the client portal and admin workspace flow as the primary acceptance boundary. In a mobile browser, submit a client request with country and service, open it as an administrator, generate suggested Work Items, convert the range, select a Quote and confirm delivery. Check that the client sees exactly the approved text and that opening the confirmation alone creates no reply.
 - At the same boundary, check the manual estimate with a toman rate, Persian digits, message copying and prevention of copying a stale message. Use isolated client and administrator identities and synthetic project descriptions.
 - Use the quote API’s HTTP contract to exercise session authorization, validated estimates and dated exchange rates. Follow the existing consultation assistant tests for mocked provider calls and verify that an unauthorized request never reaches an upstream provider.
-- Use the pricing module's input and output contract for currency precision, range calculation, localized numbers, template coverage and backward-compatible request parsing. Assert displayed or returned values without locking in internal representation.
+- Use the pricing module’s input and output contract for currency precision, range calculation, localized numbers, template coverage, backward-compatible request parsing and conditional rendering of Quote Terms. Check the zero-revisions case and localized validity date.
 - Use existing PostgreSQL workspace tests for consultation visibility, reply permission, idempotency and closed conversations. Retain existing site build and bilingual route checks.
 
 ## Out of Scope
@@ -83,5 +87,5 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 ## Further Notes
 
 - This spec records the workflow already released to the existing site. The triage status describes the completeness of this specification.
-- The release passed the site build and 30 automated tests. A Chromium acceptance run used test data and mocked service responses to exercise estimates, rates, confirmed replies and copying. Production checks verified the deployed admin and portal routes and rejection of requests without a valid session. The authenticated production flow was not exercised.
+- The initial release passed the site build and 30 automated tests. A Chromium acceptance run used test data and mocked service responses to exercise estimates, rates, confirmed replies and copying. Production checks verified the deployed admin and portal routes and rejection of requests without a valid session. The authenticated production flow was not exercised.
 - [Released code](https://github.com/mym1359/mym.name/commit/f2a31df9fa799d9c0d1f496c65976c67052366d6)

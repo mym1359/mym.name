@@ -59,7 +59,7 @@ In the admin workspace, open a consultation and choose **Estimate this request**
 
 Build an editable estimate from a service template or ask the existing Groq model to suggest work items based on the project brief. The USD range is the sum of the low and high hours at USD 30 per hour. The tool uses Frankfurter reference rates when available and accepts manual rates, including Iranian toman and rial. Budget and client relationship are available as context for selecting a final amount.
 
-Generate and edit the Persian quote message before copying it or explicitly confirming delivery to the linked consultation. Drafts stay in the open admin page. Confirmed replies are saved by the existing consultation workspace. The estimate and rate endpoint verifies administrator access using the existing Supabase session. It uses the existing `GROQ_API_KEY` for AI estimates.
+Open **Quote terms** to include a delivery schedule, revision rounds, assumptions, exclusions or a validity date. Only populated terms appear in the Persian message. Generate and edit the message before copying it or explicitly confirming delivery to the linked consultation. Drafts stay in the open admin page. Confirmed replies are saved by the existing consultation workspace. The estimate and rate endpoint verifies administrator access using the existing Supabase session. It uses the existing `GROQ_API_KEY` for AI estimates.
 
 ## Site content and domain changes
 

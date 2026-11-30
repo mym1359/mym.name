@@ -30,6 +30,33 @@ test("quote totals preserve the USD range and apply an editable client currency 
   assert.doesNotMatch(message, /ساعت|USD/);
 });
 
+test("the Persian Quote Message includes only populated terms and localizes the validity date", () => {
+  const quote = {
+    subject: "وب‌سایت",
+    rows: [{ title: "طراحی سایت", min: 20, max: 35 }],
+    amount: 825,
+    currency: "USD",
+  };
+  assert.doesNotMatch(persianQuote(quote), /شرایط پیشنهاد/);
+  const validity = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date("2027-01-15T00:00:00Z"));
+  const message = persianQuote({ ...quote, terms: {
+    timeline: "دو هفته پس از دریافت محتوا",
+    revisions: "۰",
+    assumptions: "محتوا را مشتری ارائه می‌دهد",
+    exclusions: "هزینه میزبانی",
+    validUntil: "2027-01-15",
+  } });
+  assert.ok(message.includes("• زمان‌بندی تحویل — دو هفته پس از دریافت محتوا"));
+  assert.ok(message.includes("• دورهای بازبینی — ۰"));
+  assert.ok(message.includes("• فرضیات و پیش‌نیازها — محتوا را مشتری ارائه می‌دهد"));
+  assert.ok(message.includes("• خارج از محدوده — هزینه میزبانی"));
+  assert.ok(message.includes("• اعتبار پیشنهاد تا — " + validity));
+  assert.ok(message.includes("طراحی سایت"));
+});
+
 test("all service templates form a valid range and consultation request metadata is optional", () => {
   for (const id of Object.keys(services)) {
     const estimated = calculatePrice(estimateTemplate(id, "fa"), "USD");

@@ -1,9 +1,11 @@
 import {
   BASE_RATE, MAX_BRIEF, MAX_LINES, calculatePrice, countryOptions, currencyOptions,
-  defaultCurrency, estimateTemplate, formatMoney, persianQuote, quoteAmount, readEstimate,
+  defaultCurrency, estimateTemplate, formatMoney, numeric, persianQuote, quoteAmount, readEstimate,
   serviceOptions,
 } from "./quote-model.mjs";
 import { quoteCopy } from "./quote-copy.mjs";
+
+const termFields = ["timeline", "revisions", "validUntil", "assumptions", "exclusions"];
 
 export function quoteOptions(entries, escape, selected = "") {
   return entries.map(([value, label]) =>
@@ -59,6 +61,18 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
         <label>${t.relationship}<select name="relationship">${relations}</select></label>
       </div>
       <div class="quote-results" aria-live="polite"></div>
+      <details class="quote-terms">
+        <summary>${t.terms}</summary>
+        <div class="quote-fields">
+          <label>${t.timeline}<input name="timeline" maxlength="160" dir="auto"></label>
+          <label>${t.revisions}<input name="revisions" inputmode="numeric" maxlength="2" dir="ltr"></label>
+          <label>${t.validUntil}<input name="validUntil" type="date" max="9999-12-31" dir="ltr"></label>
+        </div>
+        <div class="quote-fields">
+          <label>${t.assumptions}<textarea name="assumptions" maxlength="500" rows="3" dir="auto"></textarea></label>
+          <label>${t.exclusions}<textarea name="exclusions" maxlength="500" rows="3" dir="auto"></textarea></label>
+        </div>
+      </details>
       <div class="form-actions quote-final">
         <label>${t.amount}<input name="amount" inputmode="decimal" dir="ltr" maxlength="24"></label>
         <button class="btn outline" type="button" data-quote="midpoint">${t.midpoint}</button>
@@ -185,6 +199,11 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
     invalidate();
     void loadRate();
   }
+  function setValidityMinimum() {
+    field("validUntil").min = new Intl.DateTimeFormat("en-CA", {
+      year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
+  }
   function open({ target = null, demo = false, country = "", service = "custom", subject = "", brief = "" }) {
     const key = target?.id ?? "manual";
     let draft = drafts.get(key);
@@ -196,6 +215,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
         rate: currency === "USD" ? "1" : "",
         amount: "", rateDate: null, budget: "", relationship: "", message: "",
         stale: false, sent: false, replyId: null,
+        timeline: "", revisions: "", validUntil: "", assumptions: "", exclusions: "",
       };
       drafts.set(key, draft);
     }
@@ -203,9 +223,11 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
     active = draft;
     ++estimateRevision;
     ++rateRevision;
-    for (const name of ["subject", "brief", "country", "service", "currency", "rate", "budget", "relationship", "amount", "message"]) {
+    for (const name of ["subject", "brief", "country", "service", "currency", "rate", "budget", "relationship", "amount", "message", ...termFields]) {
       field(name).value = draft[name];
     }
+    query(".quote-terms").open = termFields.some((name) => Boolean(draft[name]));
+    setValidityMinimum();
     renderRows();
     showRate();
     action("estimate").disabled = demo;
@@ -285,8 +307,18 @@ export function createQuoteWorkspace({ lang, escape, request, reply }) {
   function makeMessage() {
     const amount = quoteAmount(active.amount, price());
     if (!amount || !active.subject.trim()) { note(t.invalidAmount); return; }
+    setValidityMinimum();
+    const revisions = numeric(active.revisions);
+    const badRevisions = active.revisions.trim() &&
+      (!Number.isInteger(revisions) || revisions < 0 || revisions > 99);
+    if (badRevisions || !field("validUntil").checkValidity()) {
+      query(".quote-terms").open = true;
+      note(t.invalidTerms);
+      return;
+    }
+    const terms = Object.fromEntries(termFields.map((name) => [name, active[name]]));
     const message = persianQuote({
-      subject: active.subject, rows: readEstimate(active.rows), amount, currency: active.currency,
+      subject: active.subject, rows: readEstimate(active.rows), amount, currency: active.currency, terms,
     });
     if (message !== active.message) active.sent = false;
     active.message = message;

@@ -1544,6 +1544,22 @@ footer {
   overflow-wrap: anywhere;
   font-weight: 700;
 }
+.quote-terms {
+  min-inline-size: 0;
+  padding: .8rem 1rem;
+  border: 1px solid var(--quote-line);
+  border-radius: 12px;
+}
+.quote-terms summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.quote-terms .quote-fields {
+  margin-top: .8rem;
+}
+.quote-terms textarea {
+  min-height: 5rem;
+}
 .quote-final {
   align-items: end;
 }
