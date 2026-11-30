@@ -102,6 +102,7 @@ async function getEstimate({ brief, lang, service }) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).end();

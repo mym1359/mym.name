@@ -114,7 +114,7 @@ function openQuote(fromRequest) {
       const { data, error } = await client.auth.getSession();
       const token = data?.session?.access_token;
       if (error || !token) throw Error("Sign-in required");
-      const response = await fetch("/api/project-quote", {
+      const response = await fetch("/api/project-quote/", {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify(body),
