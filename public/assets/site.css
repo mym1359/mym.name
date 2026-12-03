@@ -1584,3 +1584,70 @@ footer {
     justify-self: start;
   }
 }
+
+.quote-dialog .quote-head {
+  border-block-start: 4px solid #5848c9;
+}
+.quote-dialog .quote-scope {
+  background: #f8f7ff;
+  border-color: #ded9f9;
+}
+.quote-scope-items {
+  display: grid;
+  gap: .75rem;
+  margin-block-end: .75rem;
+}
+.quote-scope-item {
+  display: grid;
+  gap: .65rem;
+  padding: .75rem;
+  border: 1px solid #ded9f9;
+  border-radius: .65rem;
+  background: #fff;
+}
+.quote-scope-item > .link-button {
+  justify-self: start;
+}
+.quote-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .85rem;
+}
+.quote-extras label {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+.quote-extras input[type="checkbox"] {
+  width: auto;
+  accent-color: #5848c9;
+}
+.quote-scope > .mini {
+  margin-block-end: .55rem;
+}
+.quote-dialog .quote-results {
+  background: #252647;
+  border-color: #252647;
+  color: #fff;
+}
+.quote-dialog .quote-results .mini {
+  color: #e8e4ff;
+}
+.quote-results dl > div {
+  min-width: 0;
+  padding: .65rem;
+  border-radius: .55rem;
+  background: #343559;
+}
+.quote-results dl > div:last-child {
+  background: #5142ad;
+}
+.quote-position input[type="range"] {
+  accent-color: #5848c9;
+  cursor: pointer;
+}
+.quote-position-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: .875rem;
+}

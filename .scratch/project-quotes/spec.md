@@ -8,7 +8,7 @@ I prepare quotes for applied AI consulting projects from clients in several coun
 
 ## Solution
 
-Use the existing MYM consultation portal to receive project briefs and the private admin workspace to turn them into quotes. For a project received elsewhere, start a manual estimate in the same workspace. Start from an editable service template or ask AI to propose Work Items from the brief. Combine their hour ranges at the USD 30 Base Rate, select a Quote Currency and review the converted Price Range. Choose an amount within that range, review the Persian Quote Message and copy it or explicitly send it in the linked conversation.
+Use the existing MYM consultation portal to receive project briefs and the private admin workspace to turn them into quotes. For a project received elsewhere, start a manual estimate in the same workspace. Start from editable service templates or analyze the brief in the browser to suggest service types, explicit quantities and features. Review and confirm the suggested scope before it changes the estimate. Combine their hour ranges at the USD 30 Base Rate, select a Quote Currency and review the converted Price Range. Choose an amount with the range as a guide, review the Persian Quote Message and copy it or explicitly send it in the linked conversation.
 
 ## User Stories
 
@@ -25,9 +25,9 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 11. As a MYM administrator, I want to review and adjust the brief before estimating, so that the estimate reflects the scope I intend to quote.
 12. As a MYM administrator, I want templates for websites, chatbots, AI agents, multi-agent systems, AI video, content strategy and workflow automation, so that I can start common projects quickly.
 13. As a MYM administrator, I want a custom project template, so that I can estimate services outside those categories.
-14. As a MYM administrator, I want AI to suggest Work Items in Persian from the brief, so that I can break down unfamiliar work quickly.
-15. As a MYM administrator, I want to choose when to submit a brief for AI estimation, so that I can remove confidential information first.
-16. As a MYM administrator, I want a template and manual editing when AI is unavailable, so that I can continue working.
+14. As a MYM administrator, I want Narhdesk to suggest multiple services from the brief, so that I can scope common projects quickly.
+15. As a MYM administrator, I want analysis to run in my browser, so that the brief stays on my device during analysis.
+16. As a MYM administrator, I want templates and manual editing when the brief is incomplete, so that I can supply the missing details.
 17. As a MYM administrator, I want to add, remove and rename Work Items, so that I can match the actual deliverables.
 18. As a MYM administrator, I want to edit the minimum and maximum hours for each Work Item, so that my estimate reflects the uncertainty in the scope.
 19. As a MYM administrator, I want invalid hour ranges to prevent pricing, so that I catch reversed bounds and missing inputs before preparing a proposal.
@@ -39,7 +39,7 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 25. As a MYM administrator, I want to enter numbers with Persian or Latin digits, so that I can type or paste amounts naturally.
 26. As a MYM administrator, I want to see the USD and converted ranges together, so that I can check how conversion affects the offer.
 27. As a MYM administrator, I want to note the client's budget and prior relationship, so that I can weigh them when choosing the price.
-28. As a MYM administrator, I want to select a specific amount within the Price Range or use its midpoint, so that I retain final pricing judgment.
+28. As a MYM administrator, I want to select an amount with guidance from the Price Range, so that I retain final pricing judgment.
 29. As a MYM administrator, I want invalid amounts and unsupported currency precision caught before drafting, so that I can avoid sending a mistaken amount.
 30. As a MYM administrator, I want a generated Persian Quote Message with project name, scope, amount and currency, so that I can prepare a reply quickly.
 31. As a MYM administrator, I want to edit the Quote Message, so that I can adapt its wording to the client.
@@ -66,17 +66,17 @@ Use the existing MYM consultation portal to receive project briefs and the priva
 - Calculate the base USD Price Range by multiplying the sum of the minimum hours and the sum of the maximum hours by the USD 30 Base Rate. For a CAD quote at CAD 1.40 per USD, 20 to 35 hours gives USD 600 to 1,050 and CAD 840 to 1,470.
 - Country supplies the default Quote Currency. Default to USD when no country is selected. Iran defaults to toman. Budget and relationship are private inputs for the administrator's judgment. The arithmetic uses work hours, the Base Rate and the Exchange Rate.
 - Show a dated Frankfurter reference rate when available. Allow a manual rate in units of the Quote Currency per USD. USD uses a rate of one. Toman and rial use manual rates. Respect the target currency's precision and round converted bounds outward.
-- AI receives the editable project brief and selected service when the administrator requests an estimate. Use the existing Groq model configuration. Validate structured Work Items before displaying them. The administrator can load a service template if AI is unavailable.
-- Require a valid project name and a positive amount within the current Price Range before generating a Quote Message. Changes to price-relevant inputs or the Quote Terms mark a generated message stale until regenerated.
+- Narhdesk analyzes common Persian and English phrases locally. It stages service types, explicit quantities and common features for review. Unspecified quantities require manual entry. Applying the reviewed scope creates a Work Item per service. The administrator can edit its hours.
+- Require a valid project name and a positive, currency-valid amount before generating a Quote Message. Changes to price-relevant inputs or the Quote Terms mark a generated message stale until regenerated. Show a notice for amounts outside the Price Range.
 - Allow a delivery schedule, a revision allowance from zero to 99, assumptions, exclusions and a validity date. Only populated Quote Terms appear in the message. The validity date is selected in the Gregorian calendar and rendered in Persian using the Solar Hijri calendar. Validity is communicated as text in the offer.
-- Estimate and rate requests use the verified Supabase administrator session. An unsaved Quote Draft stays in the open page. The administrator can save it to owner-only storage with row-level authorization. Linked requests have one draft per administrator and manual projects have independently selectable drafts. Updates verify the saved revision. A portal reply uses the existing consultation message operation. For a previously saved draft, the reply identifier is recorded before sending so a retry can safely reuse it.
+- Reference rate requests use the verified Supabase administrator session. An unsaved Quote Draft stays in the open page. The administrator can save it to owner-only storage with row-level authorization. Linked requests have one draft per administrator and manual projects have independently selectable drafts. Updates verify the saved revision. A portal reply uses the existing consultation message operation. For a previously saved draft, the reply identifier is recorded before sending so a retry can safely reuse it.
 - Copy works for any current draft. Portal delivery requires an open linked conversation and a separate confirmation. The client sees the confirmed text as an ordinary reply.
 
 ## Testing Decisions
 
-- Use the client portal and admin workspace flow as the primary acceptance boundary. In a mobile browser, submit a client request with country and service, open it as an administrator, generate suggested Work Items, convert the range, select a Quote and confirm delivery. Check that the client sees exactly the approved text and that opening the confirmation alone creates no reply.
+- Use the client portal and admin workspace flow as the primary acceptance boundary. In a mobile browser, submit a client request with country and service, open it as an administrator, review and apply the suggested services, convert the range, select a Quote and confirm delivery. Check that the client sees exactly the approved text and that opening the confirmation alone creates no reply.
 - At the same boundary, check the manual estimate with a toman rate, Persian digits, message copying and prevention of copying a stale message. Use isolated client and administrator identities and synthetic project descriptions.
-- Use the quote API’s HTTP contract to exercise session authorization, validated estimates and dated exchange rates. Follow the existing consultation assistant tests for mocked provider calls and verify that an unauthorized request never reaches an upstream provider.
+- Use the quote API’s HTTP contract to verify authorization and dated exchange rates. Verify that the API rejects the legacy external estimate action.
 - Use the pricing module’s input and output contract for currency precision, range calculation, localized numbers, template coverage, backward-compatible request parsing and conditional rendering of Quote Terms. Check the zero-revisions case and localized validity date.
 - Use existing PostgreSQL workspace tests for consultation visibility, reply permission, idempotency and closed conversations. Retain existing site build and bilingual route checks.
 

@@ -6,14 +6,14 @@ export const MAX_BRIEF = 5000;
 export const MAX_HOURS = 10000;
 
 export const services = {
-  website: ["وب‌سایت", "Website", 18, 45],
-  chatbot: ["چت‌بات", "Chatbot", 15, 38],
-  agent: ["ایجنت", "AI agent", 22, 58],
-  multiagent: ["سیستم چندایجنتی", "Multi-agent system", 38, 100],
-  video: ["ویدیوی هوش مصنوعی", "AI video", 8, 25],
-  content: ["استراتژی محتوا", "Content strategy", 8, 24],
-  automation: ["اتوماسیون فرایند", "Workflow automation", 12, 35],
-  custom: ["پروژه سفارشی", "Custom project", 10, 35],
+  website: ["وب‌سایت", "Website"],
+  chatbot: ["چت‌بات", "Chatbot"],
+  agent: ["ایجنت", "AI agent"],
+  multiagent: ["سیستم چندایجنتی", "Multi-agent system"],
+  video: ["ویدیوی هوش مصنوعی", "AI video"],
+  content: ["استراتژی محتوا", "Content strategy"],
+  automation: ["اتوماسیون فرایند", "Workflow automation"],
+  custom: ["پروژه سفارشی", "Custom project"],
 };
 
 export const serviceOptions = (lang) =>
@@ -47,20 +47,6 @@ export function currencyOptions(lang) {
   return currencies.map((code) => [
     code, code === "TOMAN" ? (lang === "fa" ? "تومان" : "Iranian toman") : `${display.of(code)} (${code})`,
   ]);
-}
-
-export function estimateTemplate(service, lang) {
-  const [fa, en, min, max] = services[isService(service) ? service : "custom"];
-  const words = lang === "fa"
-    ? ["بررسی نیاز و طراحی", "اجرا", "بازبینی، اصلاح و تحویل"]
-    : ["Discovery and design", "Implementation", "Review, revisions and delivery"];
-  const low = [Math.ceil(min * 0.2), Math.round(min * 0.6)];
-  const high = [Math.ceil(max * 0.2), Math.round(max * 0.6)];
-  return [
-    { title: words[0], min: low[0], max: high[0] },
-    { title: `${words[1]} · ${lang === "fa" ? fa : en}`, min: low[1], max: high[1] },
-    { title: words[2], min: min - low[0] - low[1], max: max - high[0] - high[1] },
-  ];
 }
 
 export function numeric(value) {
@@ -116,9 +102,9 @@ export function calculatePrice(rows, currency, rate) {
 
 export function quoteAmount(value, price) {
   const amount = numeric(value);
-  if (!price || !Number.isFinite(amount) || amount <= 0 || amount < price.min || amount > price.max) return null;
+  if (!price || !Number.isFinite(amount) || amount <= 0) return null;
   const minor = amount * price.scale;
-  return Math.abs(minor - Math.round(minor)) < 1e-6 ? amount : null;
+  return Number.isSafeInteger(Math.round(minor)) && Math.abs(minor - Math.round(minor)) < 1e-6 ? amount : null;
 }
 
 export function formatMoney(amount, currency, locale = "fa-IR") {

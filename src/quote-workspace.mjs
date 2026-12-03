@@ -1,8 +1,9 @@
 import {
   BASE_RATE, MAX_BRIEF, MAX_LINES, calculatePrice, countryOptions, currencyOptions,
-  defaultCurrency, estimateTemplate, formatMoney, numeric, persianQuote, quoteAmount, readEstimate,
+  defaultCurrency, formatMoney, numeric, persianQuote, quoteAmount, readEstimate,
   serviceOptions,
 } from "./quote-model.mjs";
+import { analyzeBrief, scopeItem, scopeTemplates, scopeWorkItems } from "./narhdesk-scope.mjs";
 import { quoteCopy } from "./quote-copy.mjs";
 
 import { draftFields, restoreQuoteDraft, termFields } from "./quote-drafts.mjs";
@@ -18,7 +19,8 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
   const locale = lang === "fa" ? "fa-IR" : "en-US";
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const countries = quoteOptions([["", t.choose], ...countryOptions(lang)], escape);
-  const projectTypes = quoteOptions(serviceOptions(lang), escape);
+  const projectTypes = serviceOptions(lang);
+  const persianServices = new Map(serviceOptions("fa"));
   const currencyChoices = quoteOptions(currencyOptions(lang), escape);
   const relations = quoteOptions(t.relationshipOptions, escape);
   const drafts = new Map();
@@ -37,15 +39,24 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       <label class="quote-draft-picker" hidden>${t.savedDrafts}<select name="savedDraft"></select></label>
       <div class="quote-fields">
         <label>${t.subject}<input name="subject" dir="auto" maxlength="160" autofocus></label>
-        <label>${t.service}<select name="service">${projectTypes}</select></label>
         <label>${t.country}<select name="country">${countries}</select></label>
       </div>
       <label>${t.brief}<textarea name="brief" dir="auto" maxlength="${MAX_BRIEF}"></textarea></label>
       <div class="form-actions">
         <button class="btn outline" type="button" data-quote="estimate">${t.estimate}</button>
-        <button class="btn outline" type="button" data-quote="template">${t.template}</button>
+        <button class="btn outline" type="button" data-quote="scope-start">${t.template}</button>
       </div>
-      <p class="mini" id="quote-ai-hint">${t.estimateHint}</p>
+      <p class="mini">${t.estimateHint}</p>
+      <fieldset class="quote-breakdown quote-scope" hidden>
+        <legend>${t.suggestedScope}</legend>
+        <div class="quote-scope-items"></div>
+        <p class="mini" id="quote-scope-note" role="status"></p>
+        <div class="form-actions">
+          <button class="btn outline" type="button" data-quote="scope-add">${t.addService}</button>
+          <button class="btn primary" type="button" data-quote="scope-apply">${t.applyScope}</button>
+          <button class="link-button" type="button" data-quote="scope-cancel">${t.discardScope}</button>
+        </div>
+      </fieldset>
       <fieldset class="quote-breakdown">
         <legend>${t.breakdown}</legend>
         <div class="quote-lines"></div>
@@ -62,6 +73,10 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
         <label>${t.relationship}<select name="relationship">${relations}</select></label>
       </div>
       <div class="quote-results" aria-live="polite"></div>
+      <div class="quote-position" hidden>
+        <label>${t.position}<input name="position" type="range" min="0" max="100" value="50"></label>
+        <div class="quote-position-labels"><span>${t.rangeLow}</span><span>${t.rangeHigh}</span></div>
+      </div>
       <details class="quote-terms">
         <summary>${t.terms}</summary>
         <div class="quote-fields">
@@ -79,6 +94,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
         <button class="btn outline" type="button" data-quote="midpoint">${t.midpoint}</button>
         <button class="btn primary" type="button" data-quote="draft">${t.draft}</button>
       </div>
+      <p class="mini" id="quote-amount-hint" role="status"></p>
       <p class="status-line" id="quote-note" role="status"></p>
       <section class="stack quote-message" hidden>
         <label>${t.message}<textarea name="message" lang="fa" dir="rtl" maxlength="5000"></textarea></label>
@@ -112,7 +128,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
   const confirmation = query(".quote-confirm");
   let active;
   let openRevision = 0;
-  let estimateRevision = 0;
+  let suggested = null;
   let rateRevision = 0;
   let sending = false;
   let storing = false;
@@ -145,6 +161,14 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     query(".quote-results").insertAdjacentHTML("beforeend", `<p class="mini">${t.base} <bdi>${money(BASE_RATE, "USD")}</bdi></p>`);
     action("midpoint").disabled = !result;
     action("draft").disabled = !result;
+    query(".quote-position").hidden = !result || result.max === result.min;
+    const amount = quoteAmount(active.amount, result);
+    if (result && result.max > result.min) {
+      const position = amount === null ? 50 : 100 * (amount - result.min) / (result.max - result.min);
+      field("position").value = String(Math.max(0, Math.min(100, position)));
+    }
+    query("#quote-amount-hint").textContent = amount !== null && (amount < result.min || amount > result.max)
+      ? t.outsideRange : "";
     panelState();
   }
   function renderRows() {
@@ -217,16 +241,18 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
   }
   function populate(draft) {
     active = draft;
-    ++estimateRevision;
     ++rateRevision;
-    for (const name of draftFields) field(name).value = draft[name];
+    for (const name of draftFields) {
+      if (field(name)) field(name).value = draft[name];
+    }
+    suggested = null;
+    renderScope();
     field("savedDraft").value = draft.saved?.id ?? "";
     query(".quote-terms").open = termFields.some((name) => Boolean(draft[name]));
     setValidityMinimum();
     renderRows();
     showRate();
-    action("estimate").disabled = draft.demo;
-    query("#quote-ai-hint").textContent = draft.demo ? t.aiPreview : t.estimateHint;
+
     confirmation.hidden = true;
     note("");
     refresh();
@@ -236,7 +262,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     const currency = defaultCurrency(country);
     return {
       target, demo, country, service, subject, brief, currency,
-      rows: estimateTemplate(service, "fa"),
+      rows: [{ title: "", min: "", max: "" }],
       rate: currency === "USD" ? "1" : "",
       amount: "", rateDate: null, budget: "", relationship: "", message: "",
       stale: false, sent: false, replyId: null, saved: null, unsaved: false,
@@ -283,7 +309,6 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
   }
   async function manageDraft(operation) {
     storing = true;
-    ++estimateRevision;
     ++rateRevision;
     showRate();
     query(".quote-form").inert = true;
@@ -296,7 +321,6 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       action("close").disabled = false;
       action("reset").disabled = false;
       storing = false;
-      action("estimate").disabled = active.demo;
     }
   }
   async function saveDraft() {
@@ -344,20 +368,25 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     const input = event.target;
     const row = input.closest("[data-line]");
     if (row && input.dataset.part) {
-      ++estimateRevision;
       active.rows[Number(row.dataset.line)][input.dataset.part] = input.value;
       invalidate();
       return;
     }
-    if (["country", "currency", "service"].includes(input.name)) return;
+    if (input.name === "position") {
+      const percentage = Number(input.value);
+      choosePosition(percentage);
+      return;
+    }
+    if (input.dataset.scope && input.closest("[data-scope-index]")) {
+      if (!["service", "complexity", "extra"].includes(input.dataset.scope)) updateScope(input);
+      return;
+    }
+    if (["country", "currency"].includes(input.name)) return;
     if (!Object.hasOwn(active, input.name)) return;
     if (input.name === "rate") {
       ++rateRevision;
       active.rateDate = null;
       showRate();
-    }
-    if (input.name === "brief") {
-      ++estimateRevision;
     }
     if (input.name === "message") {
       if (active.message.trim() !== input.value.trim()) active.sent = false;
@@ -372,7 +401,12 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     if (!["budget", "relationship"].includes(input.name)) invalidate();
   });
   dialog.addEventListener("change", (event) => {
-    const { name, value } = event.target;
+    const input = event.target;
+    if (input.dataset.scope) {
+      if (["service", "complexity", "extra"].includes(input.dataset.scope)) updateScope(input);
+      return;
+    }
+    const { name, value } = input;
     if (name === "savedDraft") {
       if (value && value !== active.saved?.id) void loadSaved(value);
     } else if (name === "country") {
@@ -381,33 +415,78 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       selectCurrency(defaultCurrency(value));
     } else if (name === "currency") {
       selectCurrency(value);
-    } else if (name === "service") {
-      active.unsaved = true;
-      active.service = value;
-      ++estimateRevision;
     }
   });
 
-  async function estimate() {
-    if (!active.brief.trim()) { note(t.needBrief); return; }
-    const draft = active;
-    const revision = ++estimateRevision;
-    action("estimate").disabled = true;
-    note("");
-    try {
-      const response = await request({
-        action: "estimate", service: draft.service, brief: draft.brief.trim(), lang: "fa",
-      });
-      if (draft !== active || revision !== estimateRevision || !dialog.open) return;
-      const rows = readEstimate(response.items);
-      if (!rows) throw Error("Invalid estimate");
-      replaceRows(rows);
-      note(t.estimated);
-    } catch {
-      if (draft === active && revision === estimateRevision) note(t.aiFailed);
-    } finally {
-      if (draft === active) action("estimate").disabled = draft.demo;
+  function renderScope() {
+    query(".quote-scope").hidden = !suggested;
+    if (!suggested) return;
+    query(".quote-scope-items").innerHTML = suggested.map((item, index) => {
+      const template = scopeTemplates[item.service];
+      const labels = lang === "fa" ? 0 : 1;
+      return `
+        <section class="quote-scope-item" data-scope-index="${index}">
+          <div class="quote-fields">
+            <label>${t.service}<select data-scope="service">${quoteOptions(projectTypes, escape, item.service)}</select></label>
+            ${template ? `
+              <label>${t.quantity} · ${template.unit[labels]}<input data-scope="quantity" value="${escape(item.quantity)}" inputmode="numeric" dir="ltr" maxlength="3"></label>
+              <label>${t.complexity}<select data-scope="complexity">${quoteOptions(t.complexityOptions, escape, item.complexity)}</select></label>
+            ` : `
+              <label>${t.line}<input data-scope="title" value="${escape(item.title)}" dir="auto" maxlength="140"></label>
+              <label>${t.min}<input data-scope="min" value="${escape(item.min)}" inputmode="decimal" dir="ltr" maxlength="12"></label>
+              <label>${t.max}<input data-scope="max" value="${escape(item.max)}" inputmode="decimal" dir="ltr" maxlength="12"></label>
+            `}
+          </div>
+          ${template ? `<div class="quote-extras" role="group" aria-label="${t.extras}">
+            ${template.extras.map((extra, i) => `<label><input type="checkbox" data-scope="extra" value="${i}" ${item.extras.includes(i) ? "checked" : ""}>${extra[labels]}</label>`).join("")}
+          </div>` : ""}
+          <button class="link-button" type="button" data-quote="scope-remove" ${suggested.length === 1 ? "disabled" : ""}>${t.remove}</button>
+        </section>`;
+    }).join("");
+    action("scope-add").disabled = suggested.length >= MAX_LINES;
+    scopeReadiness();
+  }
+  function scopeReadiness() {
+    const ready = Boolean(scopeWorkItems(suggested, id => persianServices.get(id)));
+    action("scope-apply").disabled = !ready;
+    query("#quote-scope-note").textContent = ready ? t.scopeReady : t.scopeIncomplete;
+  }
+  function updateScope(input) {
+    if (!suggested) return;
+    const index = Number(input.closest("[data-scope-index]").dataset.scopeIndex);
+    const item = suggested[index];
+    const name = input.dataset.scope;
+    if (name === "service") {
+      suggested[index] = scopeItem(input.value, true);
+      renderScope();
+      query(`[data-scope-index="${index}"] [data-scope="service"]`).focus();
+      return;
     }
+    if (name === "extra") {
+      const extra = Number(input.value);
+      item.extras = input.checked ? [...item.extras, extra] : item.extras.filter(value => value !== extra);
+    } else {
+      item[name] = input.value;
+    }
+    scopeReadiness();
+  }
+  function openScope(analyze) {
+    if (analyze && !active.brief.trim()) { note(t.needBrief); return; }
+    const service = active.service === "custom" && !active.target ? "website" : active.service;
+    const detected = analyze ? analyzeBrief(active.brief, active.service) : [];
+    suggested = detected.length ? detected : [scopeItem(analyze ? "custom" : service, !analyze)];
+    renderScope();
+    query('[data-scope="service"]').focus();
+    note("");
+  }
+  function choosePosition(percentage) {
+    const result = price();
+    if (!result) return;
+    const { min, max, scale } = result;
+    const minor = Math.round(min * scale) + Math.round(Math.round((max - min) * scale) * percentage / 100);
+    active.amount = (minor / scale).toFixed(Math.log10(scale));
+    field("amount").value = active.amount;
+    invalidate();
   }
   function makeMessage() {
     const amount = quoteAmount(active.amount, price());
@@ -482,31 +561,42 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     }
     if (op === "save" && draftStore) await saveDraft();
     if (op === "reload" && draftStore) await loadSaved(active.saved?.id);
-    if (op === "template") {
-      ++estimateRevision;
-      replaceRows(estimateTemplate(active.service, "fa"));
+    if (op === "scope-start" || op === "estimate") openScope(op === "estimate");
+    if (op === "scope-add" && suggested?.length < MAX_LINES) {
+      suggested.push(scopeItem("custom"));
+      renderScope();
+      query(".quote-scope-item:last-child select").focus();
+    }
+    if (op === "scope-remove" && suggested?.length > 1) {
+      suggested.splice(Number(button.closest("[data-scope-index]").dataset.scopeIndex), 1);
+      renderScope();
+      action("scope-add").focus();
+    }
+    if (op === "scope-cancel") {
+      suggested = null;
+      renderScope();
+      action("scope-start").focus();
+    }
+    if (op === "scope-apply" && suggested) {
+      const rows = scopeWorkItems(suggested, id => persianServices.get(id));
+      if (rows && (!active.rows.some(row => row.title.trim() || String(row.min).trim() || String(row.max).trim()) || window.confirm(t.replaceScope))) {
+        suggested = null;
+        renderScope();
+        replaceRows(rows);
+        note(t.estimated);
+        lines.querySelector("input").focus();
+      }
     }
     if (op === "add" && active.rows.length < MAX_LINES) {
-      ++estimateRevision;
       replaceRows([...active.rows, { title: "", min: "", max: "" }]);
       lines.lastElementChild.querySelector("input").focus();
     }
     if (op === "remove" && active.rows.length > 1) {
-      ++estimateRevision;
       const index = Number(button.closest("[data-line]").dataset.line);
       replaceRows(active.rows.filter((_, i) => i !== index));
     }
     if (op === "rate") await loadRate();
-    if (op === "estimate") await estimate();
-    if (op === "midpoint") {
-      const result = price();
-      if (result) {
-        const { midpoint, scale } = result;
-        active.amount = midpoint.toFixed(Math.log10(scale));
-        field("amount").value = active.amount;
-        invalidate();
-      }
-    }
+    if (op === "midpoint") choosePosition(50);
     if (op === "draft") makeMessage();
     if (op === "copy" && editable()) {
       try {
