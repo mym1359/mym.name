@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="برآورد زمان و قیمت پروژه‌های هوش مصنوعی و آماده‌سازی متن پیشنهاد برای مشتری">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>نرخ‌یار | میزکار برآورد پروژه</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell top-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><strong>نرخ‌یار</strong></div>
+      <span class="workspace-label">میزکار مشاوره هوش مصنوعی</span>
+      <div class="rate-pill"><span aria-hidden="true">◷</span> نرخ پایه <strong>۳۰ دلار / ساعت</strong></div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <h1>برآورد قیمت پروژه</h1>
+      <p>دامنهٔ کار را مشخص کن، بازهٔ قیمت را ببین و پیشنهاد فارسی‌ات را آماده کن.</p>
+    </div>
+    <div class="workspace">
+      <section class="card inputs" aria-labelledby="project-heading">
+        <div class="card-heading">
+          <span class="section-icon" aria-hidden="true">▦</span>
+          <div><h2 id="project-heading">مشخصات پروژه</h2><p>خدمت و دامنهٔ کار را انتخاب کن.</p></div>
+        </div>
+        <div class="field">
+          <label for="service">نوع خدمت</label>
+          <select id="service"></select>
+        </div>
+        <div class="field" id="custom-service" hidden>
+          <label for="custom-name">نام خدمت</label>
+          <input id="custom-name" placeholder="مثلاً مشاوره پیاده‌سازی مدل">
+        </div>
+        <div class="field" id="service-size">
+          <div class="split-label"><label for="quantity" id="quantity-label">تعداد صفحات</label><span id="quantity-hint"></span></div>
+          <div class="stepper">
+            <button type="button" id="increase" aria-label="افزایش تعداد">+</button>
+            <input id="quantity" type="text" inputmode="numeric" value="۳" autocomplete="off">
+            <button type="button" id="decrease" aria-label="کاهش تعداد">−</button>
+          </div>
+        </div>
+        <fieldset class="field" id="complexity-field">
+          <legend>پیچیدگی پروژه</legend>
+          <div class="segmented">
+            <label><input type="radio" name="complexity" value="simple"><span>ساده</span></label>
+            <label><input type="radio" name="complexity" value="standard" checked><span>استاندارد</span></label>
+            <label><input type="radio" name="complexity" value="advanced"><span>پیشرفته</span></label>
+          </div>
+          <small id="complexity-hint"></small>
+        </fieldset>
+        <fieldset class="field" id="extras-field">
+          <legend>امکانات بیشتر</legend>
+          <div id="extras" class="checks"></div>
+        </fieldset>
+        <div class="field">
+          <label for="details">شرح درخواست <span class="optional">اختیاری</span></label>
+          <textarea id="details" rows="2" placeholder="مثلاً طراحی سایت معرفی نیروی انسانی با فرم درخواست مشاوره"></textarea>
+        </div>
+        <div class="client-section">
+          <div class="card-heading compact">
+            <span class="section-icon" aria-hidden="true">◎</span>
+            <div><h2>مشتری و ارز</h2><p>کشور، ارز پیشنهادی را تعیین می‌کند.</p></div>
+          </div>
+          <div class="field">
+            <label for="client">نام مشتری <span class="optional">اختیاری</span></label>
+            <input id="client" placeholder="نام فرد یا شرکت">
+          </div>
+          <div class="paired">
+            <div class="field"><label for="country">کشور مشتری</label><select id="country"></select></div>
+            <div class="field"><label for="currency">ارز پیشنهاد</label><select id="currency"></select></div>
+          </div>
+          <details id="rate-details">
+            <summary>نرخ تبدیل ارز <span id="rate-summary"></span></summary>
+            <p id="rate-status" role="status"></p>
+            <div class="field" id="manual-field">
+              <label for="manual-rate" id="manual-label">معادل یک دلار به ارز انتخابی</label>
+              <input id="manual-rate" type="text" inputmode="decimal" placeholder="نرخ دلخواه">
+              <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">منبع نرخ‌های خودکار</a>
+            </div>
+          </details>
+        </div>
+      </section>
+      <div class="results">
+        <section class="card estimates" aria-labelledby="estimate-heading">
+          <div class="card-heading">
+            <span class="section-icon dark" aria-hidden="true">↗</span>
+            <div><h2 id="estimate-heading">برآورد پروژه</h2><p id="estimate-description"></p></div>
+          </div>
+          <div class="metric-grid" aria-live="polite">
+            <div class="metric"><span>زمان تخمینی</span><strong id="hours"></strong><small>ساعت کار</small></div>
+            <div class="metric"><span>بازهٔ دلاری</span><strong id="usd-range"></strong><small>دلار آمریکا</small></div>
+            <div class="metric highlight"><span>بازهٔ ارزی مشتری</span><strong id="local-range"></strong><small id="local-currency"></small></div>
+          </div>
+          <div class="selection">
+            <div class="split-label">
+              <label for="price">مبلغ نهایی پیشنهادی</label>
+              <div class="price-box"><input id="price" type="text" inputmode="decimal" autocomplete="off"><span id="price-unit"></span></div>
+            </div>
+            <input id="position" class="range" type="range" min="0" max="100" value="50" aria-label="موقعیت مبلغ پیشنهادی در بازه">
+            <div class="range-labels"><span>کف بازه</span><span>سقف بازه</span></div>
+            <p class="estimate-note" id="price-note" role="status"></p>
+          </div>
+          <details class="breakdown">
+            <summary>جزئیات محاسبه و تنظیم ساعت</summary>
+            <div id="formula" class="formula"></div>
+            <div class="paired">
+              <div class="field"><label for="min-hours">حداقل ساعت</label><input id="min-hours" inputmode="decimal" placeholder="خودکار"></div>
+              <div class="field"><label for="max-hours">حداکثر ساعت</label><input id="max-hours" inputmode="decimal" placeholder="خودکار"></div>
+            </div>
+            <button type="button" class="text-button" id="reset-hours">بازگشت به تخمین خودکار</button>
+          </details>
+        </section>
+        <section class="card proposal" aria-labelledby="proposal-heading">
+          <div class="card-heading">
+            <span class="section-icon" aria-hidden="true">▤</span>
+            <div><h2 id="proposal-heading">متن پیشنهادی مشتری</h2><p>آمادهٔ ویرایش و کپی برای ارسال.</p></div>
+          </div>
+          <textarea id="message" aria-label="متن پیشنهاد فارسی" rows="8" spellcheck="false"></textarea>
+          <p id="message-status" class="message-status" role="status"></p>
+          <div class="actions">
+            <button type="button" class="button primary" id="copy"><span aria-hidden="true">▢</span> کپی متن پیشنهاد</button>
+            <button type="button" class="button secondary" id="regenerate">بازسازی متن</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer>مبنای محاسبه، زمان تخمینی × ۳۰ دلار است. هزینه‌های جانبی مانند هاست، API و اشتراک ابزار جداگانه محاسبه می‌شوند.</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
