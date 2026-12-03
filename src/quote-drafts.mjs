@@ -1,9 +1,10 @@
-import { MAX_LINES } from "./quote-model.mjs";
+import { MAX_COSTS } from "./quote-records.mjs";
+import { MAX_LINES, isService } from "./quote-model.mjs";
 
 export const termFields = ["timeline", "revisions", "validUntil", "assumptions", "exclusions"];
 export const draftFields = [
   "subject", "brief", "country", "service", "currency", "rate", "budget",
-  "relationship", "amount", "message", ...termFields,
+  "relationship", "amount", "message", "recipient", ...termFields,
 ];
 
 const uuidFormat = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,11 +16,24 @@ function draftContent(draft) {
   if (Array.isArray(draft?.rows) && draft.rows.length >= 1 && draft.rows.length <= MAX_LINES &&
       draft.rows.every((row) => typeof row?.title === "string" && ["min", "max"].every((name) =>
         typeof row[name] === "string" || typeof row[name] === "number"))) {
-    content.rows = draft.rows.map(({ title, min, max }) => ({ title, min, max }));
+    content.rows = draft.rows.map(({ title, min, max, scope }) => ({
+      title, min, max,
+      ...(isService(scope?.service) && scope.service !== "custom" &&
+        typeof scope.quantity === "string" && ["simple", "standard", "advanced"].includes(scope.complexity) &&
+        Array.isArray(scope.extras) && scope.extras.length <= 3 && scope.extras.every(index => [0, 1, 2].includes(index))
+        ? { scope: { service: scope.service, quantity: scope.quantity, complexity: scope.complexity, extras: scope.extras } }
+        : {}),
+    }));
   }
+  content.costs = Array.isArray(draft?.costs) ? draft.costs.slice(0, MAX_COSTS)
+    .filter(row => row && ["title", "amount", "frequency", "payer"].every(key => typeof row[key] === "string"))
+    .map(({ title, amount, currency, frequency, payer }) => ({ title, amount, currency: currency ?? draft.currency ?? "USD", frequency, payer })) : [];
   content.rateDate = /^\d{4}-\d{2}-\d{2}$/.test(draft?.rateDate) ? draft.rateDate : null;
   content.replyId = uuidFormat.test(draft?.replyId?.id) && typeof draft.replyId.text === "string"
-    ? { id: draft.replyId.id, text: draft.replyId.text } : null;
+    ? { id: draft.replyId.id, text: draft.replyId.text,
+      ...(typeof draft.replyId.signature === "string" ? { signature: draft.replyId.signature } : {}) } : null;
+  content.offsiteId = uuidFormat.test(draft?.offsiteId?.id) && typeof draft.offsiteId.signature === "string"
+    ? { id: draft.offsiteId.id, signature: draft.offsiteId.signature } : null;
   content.sent = draft?.sent === true;
   content.stale = draft?.stale === true;
   return content;

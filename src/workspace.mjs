@@ -2,6 +2,7 @@ import { readDraft, clearDraft } from "./chat-draft.mjs";
 import { ui } from "./workspace-copy.mjs";
 import { previewData } from "./preview-data.mjs";
 import { quoteCopy } from "./quote-copy.mjs";
+import { createQuoteVersionStore } from "./quote-records.mjs";
 import { createQuoteDraftStore } from "./quote-drafts.mjs";
 import { countryOptions, readRequestBrief, requestBrief, serviceOptions } from "./quote-model.mjs";
 import { createQuoteWorkspace, quoteOptions } from "./quote-workspace.mjs";
@@ -112,6 +113,8 @@ async function openQuote(fromRequest) {
   quoteWorkspace ??= createQuoteWorkspace({
     lang, escape,
     draftStore: demo ? null : createQuoteDraftStore(client),
+    versionStore: demo ? null : createQuoteVersionStore(client),
+    onSent: () => { void draw().catch(() => notify(t.loadFailure)); },
     request: async (body) => {
       const { data, error } = await client.auth.getSession();
       const token = data?.session?.access_token;

@@ -1651,3 +1651,34 @@ footer {
   justify-content: space-between;
   font-size: .875rem;
 }
+.quote-cost-lines,
+.quote-history-items {
+  display: grid;
+  gap: .75rem;
+  margin-block: .65rem;
+}
+.quote-cost-line,
+.quote-history-item {
+  padding: .7rem;
+  border: 1px solid var(--quote-line);
+  border-radius: .65rem;
+}
+.quote-history-item {
+  display: grid;
+  gap: .45rem;
+}
+.quote-history-item .btn {
+  justify-self: start;
+}
+.quote-form .quote-checkbox {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.quote-form .quote-checkbox input {
+  width: auto;
+}
+.quote-history-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

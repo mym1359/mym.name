@@ -72,20 +72,25 @@ export function readEstimate(rows) {
   return valid.some(({ max }) => max > 0) ? valid : null;
 }
 
-function currencyScale(currency) {
+export function currencyScale(currency) {
   if (currency === "TOMAN") return 1;
   const format = new Intl.NumberFormat("en", { style: "currency", currency });
   return 10 ** format.resolvedOptions().maximumFractionDigits;
 }
 
-export function calculatePrice(rows, currency, rate) {
+export function estimateTotals(rows) {
   const estimate = readEstimate(rows);
-  const conversion = currency === "USD" ? 1 : numeric(rate);
-  if (!estimate || !isCurrency(currency) || !Number.isFinite(conversion) || conversion <= 0) return null;
+  if (!estimate) return null;
   const minHours = estimate.reduce((sum, row) => sum + row.min, 0);
   const maxHours = estimate.reduce((sum, row) => sum + row.max, 0);
-  const usdMin = minHours * BASE_RATE;
-  const usdMax = maxHours * BASE_RATE;
+  return { minHours, maxHours, usdMin: minHours * BASE_RATE, usdMax: maxHours * BASE_RATE };
+}
+
+export function calculatePrice(rows, currency, rate) {
+  const totals = estimateTotals(rows);
+  const conversion = currency === "USD" ? 1 : numeric(rate);
+  if (!totals || !isCurrency(currency) || !Number.isFinite(conversion) || conversion <= 0) return null;
+  const { usdMin, usdMax } = totals;
   const scale = currencyScale(currency);
   const low = usdMin * conversion * scale;
   const high = usdMax * conversion * scale;
@@ -93,7 +98,7 @@ export function calculatePrice(rows, currency, rate) {
   const floor = Math.floor(low + Math.min(1e-6, Math.abs(low) * Number.EPSILON * 4));
   const ceiling = Math.ceil(high - Math.min(1e-6, Math.abs(high) * Number.EPSILON * 4));
   return {
-    minHours, maxHours, usdMin, usdMax, scale,
+    ...totals, scale,
     min: floor / scale,
     max: ceiling / scale,
     midpoint: (floor + Math.round((ceiling - floor) / 2)) / scale,
@@ -114,7 +119,7 @@ export function formatMoney(amount, currency, locale = "fa-IR") {
   return numericLocale.format(amount);
 }
 
-export function persianQuote({ subject, rows, amount, currency, terms = {} }) {
+export function persianQuote({ subject, rows, amount, currency, terms = {}, costLines = [] }) {
   const scope = rows.map(({ title }) => `• ${title}`).join("\n");
   const revisions = numeric(terms.revisions);
   const expiry = Date.parse(`${terms.validUntil}T00:00:00Z`);
@@ -128,8 +133,9 @@ export function persianQuote({ subject, rows, amount, currency, terms = {} }) {
     }).format(expiry) : ""],
   ].filter(([, value]) => value);
   const conditions = entries.map(([label, value]) => `• ${label} — ${value}`).join("\n");
+  const costBlock = costLines.length ? `\n\nهزینه‌های جدا از دستمزد اجرا\n${costLines.map(line => `• ${line}`).join("\n")}` : "";
   const termsBlock = conditions ? `\n\nشرایط پیشنهاد\n${conditions}` : "";
-  return `سلام، وقت بخیر\n\nممنونم که جزئیات پروژهٔ «${subject.trim()}» را فرستادید. برای محدودهٔ زیر، مبلغ پیشنهادی من ${formatMoney(amount, currency)} است.\n\n${scope}${termsBlock}\n\nاگر این محدوده و مبلغ برایتان مناسب است، خوشحال می‌شوم دربارهٔ زمان‌بندی و قدم بعدی هماهنگ کنیم.\n\nبا احترام\nمحمد یداله مقدم`;
+  return `سلام، وقت بخیر\n\nممنونم که جزئیات پروژهٔ «${subject.trim()}» را فرستادید. برای محدودهٔ زیر، مبلغ پیشنهادی من ${formatMoney(amount, currency)} است.\n\n${scope}${costBlock}${termsBlock}\n\nاگر این محدوده و مبلغ برایتان مناسب است، خوشحال می‌شوم دربارهٔ زمان‌بندی و قدم بعدی هماهنگ کنیم.\n\nبا احترام\nمحمد یداله مقدم`;
 }
 
 export function requestBrief(body, country, service) {

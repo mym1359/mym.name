@@ -1,9 +1,10 @@
 import {
   BASE_RATE, MAX_BRIEF, MAX_LINES, calculatePrice, countryOptions, currencyOptions,
-  defaultCurrency, formatMoney, numeric, persianQuote, quoteAmount, readEstimate,
+  defaultCurrency, estimateTotals, formatMoney, numeric, persianQuote, quoteAmount, readEstimate,
   serviceOptions,
 } from "./quote-model.mjs";
 import { analyzeBrief, scopeItem, scopeTemplates, scopeWorkItems } from "./narhdesk-scope.mjs";
+import { MAX_COSTS, compareEffort, costLabels, costText, emptyCost, outcomes, quoteSnapshot, readCosts } from "./quote-records.mjs";
 import { quoteCopy } from "./quote-copy.mjs";
 
 import { draftFields, restoreQuoteDraft, termFields } from "./quote-drafts.mjs";
@@ -14,14 +15,16 @@ export function quoteOptions(entries, escape, selected = "") {
   ).join("");
 }
 
-export function createQuoteWorkspace({ lang, escape, request, reply, draftStore }) {
+export function createQuoteWorkspace({ lang, escape, request, reply, draftStore, versionStore, onSent }) {
   const t = quoteCopy[lang];
+  const localeIndex = lang === "fa" ? 0 : 1;
   const locale = lang === "fa" ? "fa-IR" : "en-US";
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const countries = quoteOptions([["", t.choose], ...countryOptions(lang)], escape);
   const projectTypes = serviceOptions(lang);
   const persianServices = new Map(serviceOptions("fa"));
-  const currencyChoices = quoteOptions(currencyOptions(lang), escape);
+  const currencies = currencyOptions(lang);
+  const currencyChoices = quoteOptions(currencies, escape);
   const relations = quoteOptions(t.relationshipOptions, escape);
   const drafts = new Map();
   const dialog = document.createElement("dialog");
@@ -77,6 +80,11 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
         <label>${t.position}<input name="position" type="range" min="0" max="100" value="50"></label>
         <div class="quote-position-labels"><span>${t.rangeLow}</span><span>${t.rangeHigh}</span></div>
       </div>
+      <details class="quote-terms quote-costs">
+        <summary>${t.costs}</summary>
+        <div class="quote-cost-lines"></div>
+        <button class="link-button" type="button" data-quote="cost-add">${t.addCost}</button>
+      </details>
       <details class="quote-terms">
         <summary>${t.terms}</summary>
         <div class="quote-fields">
@@ -98,6 +106,10 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       <p class="status-line" id="quote-note" role="status"></p>
       <section class="stack quote-message" hidden>
         <label>${t.message}<textarea name="message" lang="fa" dir="rtl" maxlength="5000"></textarea></label>
+        ${versionStore ? `<div class="form-actions quote-offsite">
+          <label>${t.recipient}<input name="recipient" maxlength="160" dir="auto"></label>
+          <button class="btn outline" type="button" data-quote="offsite">${t.recordOffsite}</button>
+        </div>` : ""}
         <p class="mini quote-stale" hidden>${t.stale}</p>
         <div class="form-actions">
           <button class="btn outline" type="button" data-quote="copy">${t.copy}</button>
@@ -112,6 +124,12 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
           <button class="btn outline" type="button" data-quote="cancel">${t.cancel}</button>
         </div>
       </section>
+      ${versionStore ? `<details class="quote-terms quote-history">
+        <summary>${t.history}</summary>
+        <button class="link-button" type="button" data-quote="history-reload">${t.historyReload}</button>
+        <p class="mini" id="quote-history-status" role="status"></p>
+        <div class="quote-history-items"></div>
+      </details>` : ""}
       <div class="form-actions quote-draft-actions" hidden>
         <button class="btn outline" type="button" data-quote="save">${t.saveDraft}</button>
         <button class="link-button" type="button" data-quote="reload">${t.reloadDraft}</button>
@@ -130,6 +148,8 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
   let openRevision = 0;
   let suggested = null;
   let rateRevision = 0;
+  let history = [];
+  let historyRevision = 0;
   let sending = false;
   let storing = false;
 
@@ -140,6 +160,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     messageBox.hidden = !active.message;
     query(".quote-stale").hidden = !active.stale;
     action("copy").disabled = !editable();
+    if (versionStore) action("offsite").disabled = !editable() || sending;
     action("review").hidden = !active.target?.id || active.target.closed || active.sent;
     action("review").disabled = !editable() || sending;
     query(".quote-locked").hidden = !active.target?.closed;
@@ -152,11 +173,12 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
   }
   function refresh() {
     const result = price();
-    query(".quote-results").innerHTML = result ? `
+    const totals = result ?? estimateTotals(active.rows);
+    query(".quote-results").innerHTML = totals ? `
       <dl>
-        <div><dt>${t.estimateSummary}</dt><dd><bdi>${number.format(result.minHours)} – ${number.format(result.maxHours)}</bdi></dd></div>
-        <div><dt>${t.usd}</dt><dd><bdi>${money(result.usdMin, "USD")} – ${money(result.usdMax, "USD")}</bdi></dd></div>
-        <div><dt>${t.local}</dt><dd><bdi>${money(result.min, active.currency)} – ${money(result.max, active.currency)}</bdi></dd></div>
+        <div><dt>${t.estimateSummary}</dt><dd><bdi>${number.format(totals.minHours)} – ${number.format(totals.maxHours)}</bdi></dd></div>
+        <div><dt>${t.usd}</dt><dd><bdi>${money(totals.usdMin, "USD")} – ${money(totals.usdMax, "USD")}</bdi></dd></div>
+        <div><dt>${t.local}</dt><dd>${result ? `<bdi>${money(result.min, active.currency)} – ${money(result.max, active.currency)}</bdi>` : t.rateNeeded}</dd></div>
       </dl>` : `<p>${t.priceHint}</p>`;
     query(".quote-results").insertAdjacentHTML("beforeend", `<p class="mini">${t.base} <bdi>${money(BASE_RATE, "USD")}</bdi></p>`);
     action("midpoint").disabled = !result;
@@ -251,6 +273,14 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     query(".quote-terms").open = termFields.some((name) => Boolean(draft[name]));
     setValidityMinimum();
     renderRows();
+    renderCosts();
+    query(".quote-costs").open = draft.costs.length > 0;
+    if (versionStore) {
+      history = [];
+      ++historyRevision;
+      query(".quote-history-items").replaceChildren();
+      query(".quote-history").open = false;
+    }
     showRate();
 
     confirmation.hidden = true;
@@ -266,6 +296,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       rate: currency === "USD" ? "1" : "",
       amount: "", rateDate: null, budget: "", relationship: "", message: "",
       stale: false, sent: false, replyId: null, saved: null, unsaved: false,
+      costs: [], recipient: "", offsiteId: null,
       timeline: "", revisions: "", validUntil: "", assumptions: "", exclusions: "",
     };
   }
@@ -366,6 +397,12 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
   dialog.addEventListener("cancel", (event) => { if (sending || storing) event.preventDefault(); });
   dialog.addEventListener("input", (event) => {
     const input = event.target;
+    const costRow = input.closest("[data-cost-index]");
+    if (costRow && input.dataset.cost) {
+      active.costs[Number(costRow.dataset.costIndex)][input.dataset.cost] = input.value;
+      invalidate();
+      return;
+    }
     const row = input.closest("[data-line]");
     if (row && input.dataset.part) {
       active.rows[Number(row.dataset.line)][input.dataset.part] = input.value;
@@ -378,7 +415,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       return;
     }
     if (input.dataset.scope && input.closest("[data-scope-index]")) {
-      if (!["service", "complexity", "extra"].includes(input.dataset.scope)) updateScope(input);
+      if (!["service", "complexity", "extra", "confirmed"].includes(input.dataset.scope)) updateScope(input);
       return;
     }
     if (["country", "currency"].includes(input.name)) return;
@@ -398,12 +435,17 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     }
     active[input.name] = input.value;
     active.unsaved = true;
-    if (!["budget", "relationship"].includes(input.name)) invalidate();
+    if (!["budget", "relationship", "recipient"].includes(input.name)) invalidate();
   });
   dialog.addEventListener("change", (event) => {
     const input = event.target;
+    if (input.tagName === "SELECT" && input.dataset.cost) {
+      active.costs[Number(input.closest("[data-cost-index]").dataset.costIndex)][input.dataset.cost] = input.value;
+      invalidate();
+      return;
+    }
     if (input.dataset.scope) {
-      if (["service", "complexity", "extra"].includes(input.dataset.scope)) updateScope(input);
+      if (["service", "complexity", "extra", "confirmed"].includes(input.dataset.scope)) updateScope(input);
       return;
     }
     const { name, value } = input;
@@ -429,7 +471,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
           <div class="quote-fields">
             <label>${t.service}<select data-scope="service">${quoteOptions(projectTypes, escape, item.service)}</select></label>
             ${template ? `
-              <label>${t.quantity} · ${template.unit[labels]}<input data-scope="quantity" value="${escape(item.quantity)}" inputmode="numeric" dir="ltr" maxlength="3"></label>
+              <label>${t.quantity} · ${template.unit[labels]}<input data-scope="quantity" value="${escape(item.quantity)}" inputmode="${item.service === "video" ? "decimal" : "numeric"}" dir="ltr" maxlength="9"></label>
               <label>${t.complexity}<select data-scope="complexity">${quoteOptions(t.complexityOptions, escape, item.complexity)}</select></label>
             ` : `
               <label>${t.line}<input data-scope="title" value="${escape(item.title)}" dir="auto" maxlength="140"></label>
@@ -440,6 +482,12 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
           ${template ? `<div class="quote-extras" role="group" aria-label="${t.extras}">
             ${template.extras.map((extra, i) => `<label><input type="checkbox" data-scope="extra" value="${i}" ${item.extras.includes(i) ? "checked" : ""}>${extra[labels]}</label>`).join("")}
           </div>` : ""}
+          ${item.evidence ? `<p class="mini">${t.scopeEvidence} <bdi>${escape(item.evidence)}</bdi></p>` : ""}
+          ${item.service === "video" ? `<p class="mini">${t.videoQuantityHint}</p>` : ""}
+          ${item.review.includes("conditional-service") ? `<label class="quote-checkbox"><input type="checkbox" data-scope="confirmed" ${item.confirmed ? "checked" : ""}>${t.conditionalService}</label>` : ""}
+          ${template && item.excluded.length ? `<p class="mini">${t.excludedFeatures} · ${item.excluded.map(option => template.extras[option][labels]).join("، ")}</p>` : ""}
+          ${template && item.review.some(Number.isInteger) ? `<p class="mini">${t.reviewOptional} · ${item.review.filter(Number.isInteger).map(option => template.extras[option][labels]).join("، ")}</p>` : ""}
+          <button class="link-button" type="button" data-quote="scope-question" ${item.quantity && !item.review.length && template ? "hidden" : ""}>${t.copyQuestion}</button>
           <button class="link-button" type="button" data-quote="scope-remove" ${suggested.length === 1 ? "disabled" : ""}>${t.remove}</button>
         </section>`;
     }).join("");
@@ -450,6 +498,10 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     const ready = Boolean(scopeWorkItems(suggested, id => persianServices.get(id)));
     action("scope-apply").disabled = !ready;
     query("#quote-scope-note").textContent = ready ? t.scopeReady : t.scopeIncomplete;
+    for (const [index, item] of suggested.entries()) {
+      const question = query(`[data-scope-index="${index}"] [data-quote="scope-question"]`);
+      question.hidden = Boolean(item.quantity && !item.review.length && scopeTemplates[item.service]);
+    }
   }
   function updateScope(input) {
     if (!suggested) return;
@@ -466,7 +518,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       const extra = Number(input.value);
       item.extras = input.checked ? [...item.extras, extra] : item.extras.filter(value => value !== extra);
     } else {
-      item[name] = input.value;
+      item[name] = name === "confirmed" ? input.checked : input.value;
     }
     scopeReadiness();
   }
@@ -474,7 +526,11 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     if (analyze && !active.brief.trim()) { note(t.needBrief); return; }
     const service = active.service === "custom" && !active.target ? "website" : active.service;
     const detected = analyze ? analyzeBrief(active.brief, active.service) : [];
-    suggested = detected.length ? detected : [scopeItem(analyze ? "custom" : service, !analyze)];
+    const prior = !analyze ? active.rows.filter(row => row.title.trim()).map(row => ({
+      ...scopeItem(row.scope?.service ?? "custom"), ...row.scope,
+      title: row.title, min: String(row.min), max: String(row.max), original: row,
+    })) : [];
+    suggested = detected.length ? detected : prior.length ? prior : [scopeItem(analyze ? "custom" : service, !analyze)];
     renderScope();
     query('[data-scope="service"]').focus();
     note("");
@@ -500,10 +556,14 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       note(t.invalidTerms);
       return;
     }
+    const costs = readCosts(active.costs);
+    if (!costs) { query(".quote-costs").open = true; note(t.invalidCosts); return; }
     const terms = Object.fromEntries(termFields.map((name) => [name, active[name]]));
     const message = persianQuote({
       subject: active.subject, rows: readEstimate(active.rows), amount, currency: active.currency, terms,
+      costLines: costText(costs),
     });
+    if ([...message].length > 5000) { note(t.messageTooLong); return; }
     if (message !== active.message) active.sent = false;
     active.message = message;
     active.unsaved = true;
@@ -514,20 +574,141 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
     note("");
     field("message").focus();
   }
+  const labels = entries => Object.entries(entries).map(([key, values]) => [key, values[localeIndex]]);
+  function renderCosts() {
+    query(".quote-cost-lines").innerHTML = active.costs.map((cost, index) => `
+      <div class="quote-fields quote-cost-line" data-cost-index="${index}">
+        <label>${t.costName}<input data-cost="title" maxlength="100" dir="auto" value="${escape(cost.title)}"></label>
+        <label>${t.costAmount}<input data-cost="amount" inputmode="decimal" dir="ltr" maxlength="24" value="${escape(cost.amount)}"></label>
+        <label>${t.costCurrency}<select data-cost="currency">${quoteOptions(currencies, escape, cost.currency)}</select></label>
+        <label>${t.costFrequency}<select data-cost="frequency">${quoteOptions(labels(costLabels).slice(0, 3), escape, cost.frequency)}</select></label>
+        <label>${t.costPayer}<select data-cost="payer">${quoteOptions(labels(costLabels).slice(3), escape, cost.payer)}</select></label>
+        <button class="link-button" type="button" data-quote="cost-remove">${t.remove}</button>
+      </div>`).join("");
+    action("cost-add").disabled = active.costs.length >= MAX_COSTS;
+  }
+  function renderHistory() {
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+    query(".quote-history-items").innerHTML = history.map(version => {
+      const { payload, id } = version;
+      const actual = version.actual_hours == null ? null : Number(version.actual_hours);
+      const comparison = compareEffort(actual, payload.min_hours, payload.max_hours, version.scope_changed);
+      return `<article class="quote-history-item" data-version-id="${escape(id)}">
+        <div><strong dir="auto">${escape(payload.subject)}</strong>
+          · <bdi>${money(payload.amount, payload.currency)}</bdi>
+          · ${version.channel === "portal" ? t.portalChannel : t.offsiteChannel}
+          · <time>${date.format(new Date(version.created_at))}</time></div>
+        ${payload.recipient ? `<p class="mini" dir="auto">${escape(payload.recipient)}</p>` : ""}
+        <div class="quote-fields">
+          <label>${t.outcome}<select data-outcome>${quoteOptions(labels(outcomes), escape, version.status)}</select></label>
+          <label>${t.actualHours}<input data-actual inputmode="decimal" dir="ltr" value="${actual ?? ""}" maxlength="12"></label>
+          <label class="quote-checkbox"><input data-scope-changed type="checkbox" ${version.scope_changed ? "checked" : ""}>${t.scopeChanged}</label>
+        </div>
+        <p class="mini">${t.estimateSummary} <bdi>${number.format(payload.min_hours)} – ${number.format(payload.max_hours)}</bdi>
+          ${comparison ? `· ${t.effortResults[comparison]}` : ""}</p>
+        <details><summary>${t.message}</summary><p class="quote-history-message" dir="auto">${escape(payload.message)}</p>
+          <p class="mini">${t.rate} <bdi>${number.format(payload.exchange_rate)}</bdi> ${escape(payload.currency)}
+            · ${payload.rate_source === "frankfurter" ? t.rateSource : payload.rate_source === "usd" ? t.automaticRate : t.manualRate}
+            ${payload.rate_date ? `· ${escape(payload.rate_date)}` : ""}</p></details>
+        <button class="btn outline" type="button" data-quote="history-save">${t.saveOutcome}</button>
+      </article>`;
+    }).join("");
+  }
+  function historyStatus(message) {
+    query("#quote-history-status").textContent = message;
+  }
+  async function loadHistory() {
+    const draft = active;
+    const revision = ++historyRevision;
+    historyStatus(t.historyLoading);
+    try {
+      const versions = await versionStore.list(draft.target?.id ?? null);
+      if (active !== draft || revision !== historyRevision) return;
+      history = versions;
+      renderHistory();
+      historyStatus(history.length ? "" : t.historyEmpty);
+    } catch {
+      if (active === draft && revision === historyRevision) historyStatus(t.historyFailed);
+    }
+  }
+  async function saveOutcome(button) {
+    const card = button.closest("[data-version-id]");
+    const version = history.find(item => item.id === card.dataset.versionId);
+    const actualInput = card.querySelector("[data-actual]").value.trim();
+    const actual = actualInput ? numeric(actualInput) : null;
+    if (actual !== null && (!Number.isFinite(actual) || actual < 0 || actual > 120000 ||
+        Math.abs(actual * 100 - Math.round(actual * 100)) > 1e-7)) {
+      historyStatus(t.actualInvalid);
+      return;
+    }
+    await manageDraft(async () => {
+      try {
+        const saved = await versionStore.update(version.id, version.revision, {
+          status: card.querySelector("[data-outcome]").value,
+          actual_hours: actual === null ? null : Number(actual.toFixed(2)),
+          scope_changed: card.querySelector("[data-scope-changed]").checked,
+        });
+        history = history.map(item => item.id === saved.id ? saved : item);
+        renderHistory();
+        historyStatus(t.outcomeSaved);
+      } catch {
+        historyStatus(t.outcomeFailed);
+      }
+    });
+  }
+  async function deliverySignature(snapshot) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(snapshot)));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+  async function recordOffsite() {
+    if (!editable()) return;
+    const draft = active;
+    const snapshot = quoteSnapshot(draft, draft.recipient);
+    if (!snapshot) { note(t.invalidAmount); return; }
+    if (!window.confirm(t.offsiteConfirm)) return;
+    await manageDraft(async () => {
+      try {
+        const signature = await deliverySignature(snapshot);
+        if (draft.offsiteId?.signature !== signature) draft.offsiteId = { id: crypto.randomUUID(), signature };
+        if (draft.saved) draft.saved = await draftStore.save(draft);
+        await versionStore.record({
+          id: draft.offsiteId.id, request: draft.target?.id ?? null, channel: "offsite", payload: snapshot,
+        });
+        note(t.offsiteRecorded);
+        query(".quote-history").open = true;
+        await loadHistory();
+      } catch {
+        note(t.offsiteFailed);
+      }
+    });
+  }
+  if (versionStore) query(".quote-history").addEventListener("toggle", () => {
+    if (query(".quote-history").open && !storing) void loadHistory();
+  });
+
   async function send() {
     const draft = active;
     const text = draft.message.trim();
     if (!editable() || !text || draft.sent || draft.target?.closed || !draft.target?.id ||
         confirmation.hidden || sending) return;
-    draft.replyId = draft.replyId?.text === text
-      ? draft.replyId
-      : { text, id: crypto.randomUUID() };
+    const snapshot = versionStore ? quoteSnapshot(draft) : null;
+    if (versionStore && !snapshot) { note(t.invalidAmount); return; }
     sending = true;
-    field("message").readOnly = true;
+    query(".quote-form").inert = true;
     panelState();
     try {
+      const signature = snapshot ? await deliverySignature(snapshot) : undefined;
+      if (draft.replyId?.text !== text || (draft.replyId.signature && draft.replyId.signature !== signature)) {
+        draft.replyId = { text, id: crypto.randomUUID() };
+      }
+      draft.replyId.signature = signature;
       if (draft.saved) draft.saved = await draftStore.save(draft);
-      await reply(draft.target.id, draft.replyId.id, text);
+      if (versionStore) {
+        await versionStore.record({ id: draft.replyId.id, request: draft.target.id, channel: "portal", payload: snapshot });
+        onSent?.();
+      } else {
+        await reply(draft.target.id, draft.replyId.id, text);
+      }
       draft.sent = true;
       draft.unsaved = true;
       if (draft.saved) {
@@ -540,11 +721,12 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       }
       confirmation.hidden = true;
       note(t.sent);
+      if (versionStore && query(".quote-history").open) await loadHistory();
     } catch {
       note(t.sendFailed);
     } finally {
       sending = false;
-      field("message").readOnly = false;
+      query(".quote-form").inert = false;
       panelState();
     }
   }
@@ -578,7 +760,11 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       action("scope-start").focus();
     }
     if (op === "scope-apply" && suggested) {
-      const rows = scopeWorkItems(suggested, id => persianServices.get(id));
+      const computed = scopeWorkItems(suggested, id => persianServices.get(id));
+      const rows = computed?.map((row, index) => {
+        const original = suggested[index].original;
+        return row.scope && JSON.stringify(row.scope) === JSON.stringify(original?.scope) ? original : row;
+      });
       if (rows && (!active.rows.some(row => row.title.trim() || String(row.min).trim() || String(row.max).trim()) || window.confirm(t.replaceScope))) {
         suggested = null;
         renderScope();
@@ -595,6 +781,33 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore 
       const index = Number(button.closest("[data-line]").dataset.line);
       replaceRows(active.rows.filter((_, i) => i !== index));
     }
+    if (op === "scope-question" && suggested) {
+      const item = suggested[Number(button.closest("[data-scope-index]").dataset.scopeIndex)];
+      const question = item.review.length ? t.askConditional : item.service === "video" ? t.askVideo
+        : item.service === "website" ? t.askWebsite : scopeTemplates[item.service] ? t.askQuantity : t.askCustom;
+      const copy = `${persianServices.get(item.service)} · ${question}`;
+      try {
+        await navigator.clipboard.writeText(copy);
+        query("#quote-scope-note").textContent = t.copied;
+      } catch {
+        query("#quote-scope-note").textContent = copy;
+      }
+    }
+    if (op === "cost-add" && active.costs.length < MAX_COSTS) {
+      active.costs.push(emptyCost(active.currency));
+      renderCosts();
+      query(".quote-cost-line:last-child input").focus();
+      invalidate();
+    }
+    if (op === "cost-remove") {
+      active.costs.splice(Number(button.closest("[data-cost-index]").dataset.costIndex), 1);
+      renderCosts();
+      action("cost-add").focus();
+      invalidate();
+    }
+    if (versionStore && op === "offsite") await recordOffsite();
+    if (versionStore && op === "history-reload") await loadHistory();
+    if (versionStore && op === "history-save") await saveOutcome(button);
     if (op === "rate") await loadRate();
     if (op === "midpoint") choosePosition(50);
     if (op === "draft") makeMessage();

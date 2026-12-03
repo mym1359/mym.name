@@ -188,6 +188,56 @@ test("Workspace migration, isolation and consultation lifecycle on PostgreSQL", 
         );
       },
     );
+    await t.test("Quote delivery is atomic, idempotent, and history stays private and immutable", async () => {
+      await role("postgres");
+      await db.exec(await readFile(
+        new URL("../supabase/migrations/20261203091652_narhdesk_quote_versions.sql", import.meta.url),
+        "utf8",
+      ));
+      const delivered = crypto.randomUUID();
+      const manual = crypto.randomUUID();
+      const payload = {
+        subject: "سایت", message: "مبلغ پیشنهاد ۹۰۰ دلار",
+        amount: 900, currency: "USD", exchange_rate: 1,
+        min_hours: 25, max_hours: 40, rows: [{ title: "سایت", min: 25, max: 40 }],
+      };
+      const record = (id, request, channel, snapshot = payload) => q(
+        "select mym_record_quote_version($1,$2,$3,$4) as id",
+        [id, request, channel, JSON.stringify(snapshot)],
+      );
+      await role("authenticated", id1);
+      await assert.rejects(record(delivered, thread, "portal"), /insufficient_privilege|permission denied/i);
+      assert.deepEqual(await q("select id from mym_quote_versions"), []);
+      await role("authenticated", staff);
+      await assert.rejects(record(delivered, thread, "portal", { ...payload, amount: 0 }), /check constraint/i);
+      assert.equal((await q("select * from mym_thread($1)", [thread])).length, 3);
+      assert.equal((await record(delivered, thread, "portal"))[0].id, delivered);
+      assert.equal((await record(delivered, thread, "portal"))[0].id, delivered);
+      await assert.rejects(record(delivered, thread, "portal", { ...payload, message: "مبلغ دیگری" }), /quote_reply_conflict/);
+      await assert.rejects(record(delivered, thread, "portal", { ...payload, amount: 950 }), /quote_version_conflict/);
+      assert.equal((await record(manual, null, "offsite"))[0].id, manual);
+      assert.equal((await q("select id from mym_quote_versions")).length, 2);
+      assert.equal((await q("select * from mym_thread($1)", [thread])).length, 4);
+      await q("select mym_set_status($1,'closed')", [thread]);
+      await assert.rejects(record(crypto.randomUUID(), thread, "portal"), /thread_closed/);
+      assert.equal((await record(delivered, thread, "portal"))[0].id, delivered);
+      await q("select mym_set_status($1,'active')", [thread]);
+      const update = () => q(
+        "update mym_quote_versions set status='accepted',actual_hours=31.25,scope_changed=true where id=$1 and revision=1 returning revision, payload",
+        [delivered],
+      );
+      const [updated] = await update();
+      assert.equal(Number(updated.revision), 2);
+      assert.deepEqual(updated.payload, payload);
+      assert.deepEqual(await update(), []);
+      await assert.rejects(q("update mym_quote_versions set payload='{}'"), /permission denied/i);
+      await role("authenticated", id1);
+      assert.deepEqual(await q("select id from mym_quote_versions"), []);
+      assert.deepEqual(await q("update mym_quote_versions set status='declined' returning id"), []);
+      assert.equal((await q("select * from mym_thread($1)", [thread]))[0].body, payload.message);
+      await role("anon");
+      await assert.rejects(q("select id from mym_quote_versions"), /permission denied/i);
+    });
     await t.test(
       "Anonymous access is closed and view accounting uses server-only execution",
       async () => {

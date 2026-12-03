@@ -62,22 +62,38 @@ const countPattern = [...words.keys()].join("|");
 const left = "(?<![\\p{L}\\p{N}.,])";
 const right = "(?![\\p{L}\\p{N}])";
 const excluded = /(?:^|\s)(?:بدون|no|without) +(?:(?:a|an) +)?$/u;
-const normalize = text => text.toLowerCase().replace(/‌/g, " ").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/ۀ/g, "ه").replace(/[۰-۹٠-٩]/g, digit => numeric(digit)).replace(/[^\S\r\n]+/gu, " ");
+const declined = /^\s*(?:را\s+)?(?:نمی ?خوا(?:هم|هیم|هد|م|یم|د)|لازم نیست|نیاز نیست|نمی ?شود|not needed|not required)/u;
+const uncertain = /(?:^|\s)(?:شاید|احتمالا|maybe|possibly) +$/u;
+const conditional = /^\s*(?:را\s+)?(?:(?:بعدا|بعدتر)\s|(?:بررسی|اختیاری|در صورت نیاز|مورد بررسی)|(?:later|optional|if needed)\b)/u;
+const sentenceEnd = /[؛;.!?؟\n]/u;
+const normalize = text => text.toLowerCase().replace(/‌/g, " ").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/ۀ/g, "ه").replace(/[\u064b-\u0652]/gu, "").replace(/[۰-۹٠-٩]/g, digit => numeric(digit)).replace(/[^\S\r\n]+/gu, " ");
 
-function quantities(text, units) {
-  const match = new RegExp(`${left}(\\d+|${countPattern})[ -]*(?:${units})${right}`, "gu");
+function quantities(text, units, service) {
+  const count = `(\\d+(?:[٫.]\\d+)?|${countPattern}${service === "video" ? "|نیم|half" : ""})`;
+  const match = new RegExp(`${left}${count}[ -]*(${units}${service === "video" ? "|ثانیه|seconds?" : ""})${right}`, "gu");
   const matches = [...text.matchAll(match)];
   const countRange = new RegExp(`(?:\\d+|${countPattern})(?: *[-–—] *| +(?:تا|to|or|یا) +)$`, "u");
   if (matches.some(({ index }) => countRange.test(text.slice(0, index)))) return "";
-  const counts = new Set(matches.map(([, value]) => words.get(value) ?? Number(value)));
-  const [count] = counts;
-  return counts.size === 1 && count > 0 && count <= 100 ? String(count) : "";
+  const values = matches.map(([, value, unit]) => {
+    const number = value === "نیم" || value === "half" ? 0.5 : words.get(value) ?? numeric(value);
+    return /ثانیه|seconds?/u.test(unit) ? number / 60 : number;
+  });
+  if (!values.length && service === "website") {
+    const labeled = /(?:تعداد )?صفحات(?: سایت)?\s*[:：]\s*(\d+)(?![\d.٫])/u.exec(text);
+    if (labeled) values.push(Number(labeled[1]));
+  }
+  const counts = new Set(values);
+  const [quantity] = counts;
+  return counts.size === 1 && validQuantity(service, quantity) ? String(quantity) : "";
 }
+
+export const validQuantity = (service, value) => value > 0 && value <= 100 &&
+  (service === "video" ? value >= 1 / 60 : Number.isInteger(value));
 
 export function scopeItem(service, defaults = false) {
   if (!isService(service)) service = "custom";
   const template = scopeTemplates[service];
-  return { service, quantity: defaults && template ? String(template.quantity) : "", complexity: "standard", extras: [], title: "", min: "", max: "" };
+  return { service, quantity: defaults && template ? String(template.quantity) : "", complexity: "standard", extras: [], title: "", min: "", max: "", evidence: "", review: [], excluded: [] };
 }
 
 export function analyzeBrief(brief, hint = "") {
@@ -92,39 +108,67 @@ export function analyzeBrief(brief, hint = "") {
     const previous = matches.at(-1);
     if (previous?.end > candidate.start) continue;
     const prefix = text.slice(0, candidate.start);
-    if (excluded.test(prefix)) continue;
+    if (excluded.test(prefix) || declined.test(text.slice(candidate.end))) continue;
     if (candidate.service === "agent" && previous?.service === "multiagent" &&
         !/[؛;.!?؟\n]/u.test(text.slice(previous.end, candidate.start)) && countedAgent.test(prefix)) continue;
     matches.push(candidate);
   }
-  const types = [...new Set(matches.map(match => match.service))];
-  if (types.length === 0 && isService(hint) && hint !== "custom") types.push(hint);
-  return types.map(service => {
-    const { units, extras } = scopeTemplates[service];
-    const item = scopeItem(service);
-    item.quantity = quantities(text, units);
-    // Assign features to the nearest service in the same sentence.
-    for (const [index, [, , pattern]] of extras.entries()) {
-      const features = [...text.matchAll(new RegExp(pattern.source, "gui"))];
-      const belongs = features.some(feature => {
-        const index = feature.index;
-        if (excluded.test(text.slice(0, index))) return false;
-        const preceding = matches.filter(match => match.start <= index).at(-1);
-        const following = matches.find(match => match.start > index);
-        const nearest = preceding && !/[؛;.!?؟\n]/u.test(text.slice(preceding.end, index))
-          ? preceding : following;
-        return types.length === 1 || nearest?.service === service;
-      });
-      if (belongs) item.extras.push(index);
-    }
-    return item;
+  const counts = new Map();
+  for (const { service } of matches) counts.set(service, (counts.get(service) ?? 0) + 1);
+  const portions = matches.map((match, index) => {
+    const sameService = counts.get(match.service) > 1;
+    const start = sameService ? match.start : matches[index - 1]?.end ?? 0;
+    const end = matches[index + 1]?.start ?? text.length;
+    const after = text.slice(match.start, end).split(sentenceEnd)[0];
+    const before = text.slice(start, match.start).split(sentenceEnd).at(-1);
+    return { ...match, after, before, sameService };
   });
+  const items = [];
+  for (const part of portions) {
+    const { service, after, before, sameService } = part;
+    if (!sameService && items.some(item => item.service === service)) continue;
+    const item = scopeItem(service);
+    item.evidence = after.trim().slice(0, 160);
+    item.quantity = quantities(after, scopeTemplates[service].units, service) ||
+      (!sameService ? quantities(before + after, scopeTemplates[service].units, service) : "");
+    items.push(item);
+    if (uncertain.test(text.slice(0, part.start)) || conditional.test(text.slice(part.end)) || /(?:بعدا|بعدتر)\s+(?:بررسی|تصمیم)|(?:در صورت نیاز|اختیاری)\s*$/u.test(after)) {
+      item.review.push("conditional-service");
+    }
+  }
+  if (!items.length && !candidates.length && isService(hint) && hint !== "custom") {
+    const item = scopeItem(hint);
+    item.quantity = quantities(text, scopeTemplates[hint].units, hint);
+    items.push(item);
+  }
+  // Assign an option to the most recent service mention, or the next mention if it leads the sentence.
+  for (const service of new Set(items.map(item => item.service))) {
+    for (const [option, [, , pattern]] of scopeTemplates[service].extras.entries()) {
+      for (const feature of text.matchAll(new RegExp(pattern.source, "gui"))) {
+        const start = feature.index;
+        const before = text.slice(0, start);
+        const after = text.slice(start + feature[0].length);
+        const previous = portions.filter(item => item.start <= start).at(-1);
+        const next = portions.find(item => item.start > start);
+        const nearest = previous && !sentenceEnd.test(text.slice(previous.start, start)) ? previous : next ?? previous;
+        if (nearest && nearest.service !== service) continue;
+        const serviceItems = items.filter(item => item.service === service);
+        const itemIndex = portions.filter(item => item.service === service).indexOf(nearest);
+        const target = serviceItems[itemIndex] ?? serviceItems[0];
+        const group = excluded.test(before) || declined.test(after) ? target.excluded
+          : uncertain.test(before) || conditional.test(after) ? target.review : target.extras;
+        if (!group.includes(option)) group.push(option);
+      }
+    }
+  }
+  return items.slice(0, MAX_LINES);
 }
 
 export function scopeWorkItems(items, serviceLabel) {
   if (!items.length || items.length > MAX_LINES) return null;
   const rows = [];
   for (const item of items) {
+    if (item.review?.includes("conditional-service") && !item.confirmed) return null;
     const template = scopeTemplates[item.service];
     if (!template) {
       const title = item.title.trim();
@@ -137,13 +181,19 @@ export function scopeWorkItems(items, serviceLabel) {
     }
     const quantity = numeric(item.quantity);
     const factor = factors[item.complexity];
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100 || !factor) return null;
-    const extras = item.extras.map(index => template.extras[index]).filter(Boolean);
+    if (!validQuantity(item.service, quantity) || !factor) return null;
+    const selected = [...new Set(item.extras)].sort((a, b) => a - b);
+    const extras = selected.map(index => template.extras[index]).filter(Boolean);
     const hours = template.base.map((base, i) =>
       Math.ceil((base + quantity * template.per[i]) * factor) + extras.reduce((sum, item) => sum + item[i + 3], 0));
-    const unit = `${persianNumber.format(quantity)} ${template.unit[0]}`;
+    const unit = item.service === "video" && quantity < 1
+      ? `${persianNumber.format(Math.round(quantity * 60))} ثانیهٔ ویدیو`
+      : `${persianNumber.format(quantity)} ${template.unit[0]}`;
     const title = `${serviceLabel(item.service)} · ${[unit, ...extras.map(extra => extra[0])].join("، ")}`;
-    rows.push({ title, min: hours[0], max: hours[1] });
+    rows.push({
+      title, min: hours[0], max: hours[1],
+      scope: { service: item.service, quantity: item.quantity, complexity: item.complexity, extras: selected },
+    });
   }
   return rows;
 }

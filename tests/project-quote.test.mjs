@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analyzeBrief, scopeItem, scopeTemplates, scopeWorkItems } from "../src/narhdesk-scope.mjs";
+import { compareEffort, costText, quoteSnapshot, readCosts } from "../src/quote-records.mjs";
 import handler from "../api/project-quote.js";
 import {
-  calculatePrice, defaultCurrency, numeric, persianQuote, quoteAmount,
+  calculatePrice, defaultCurrency, estimateTotals, numeric, persianQuote, quoteAmount,
   readRequestBrief, requestBrief, services,
 } from "../src/quote-model.mjs";
 
@@ -154,4 +155,39 @@ test("Narhdesk highlights explicit quantities and leaves uncertain inputs for re
     [["multiagent", "3"]]);
   assert.equal(analyzeBrief("یک سایت با ۳ تا ۵ صفحه")[0].quantity, "");
   assert.deepEqual(analyzeBrief("به توضیحات بیشتر نیاز داریم"), []);
+});
+
+
+test("Narhdesk handles negation, conditional options, grouped quantities and short video", () => {
+  const label = id => services[id][0];
+  assert.deepEqual(analyzeBrief("سایت ۳ صفحه می‌خواهم و درگاه پرداخت نمی‌خواهم")[0].extras, []);
+  const [optional] = analyzeBrief("سایت ۳ صفحه؛ درگاه پرداخت بعداً بررسی شود");
+  assert.deepEqual(optional.extras, []);
+  assert.deepEqual(optional.review, [0]);
+  assert.equal(analyzeBrief("تعداد صفحات سایت: ۵")[0].quantity, "5");
+  assert.deepEqual(analyzeBrief("یک سایت ۳ صفحه و یک سایت ۵ صفحه برای دو برند").map(item => item.quantity), ["3", "5"]);
+  const [shortVideo] = scopeWorkItems(analyzeBrief("یک ویدیوی ۳۰ ثانیه می‌خواهم"), label);
+  assert.match(shortVideo.title, /۳۰ ثانیه/);
+  assert.equal(shortVideo.scope.quantity, "0.5");
+  const conditional = analyzeBrief("ویدیوی ۲ دقیقه در صورت نیاز");
+  assert.equal(scopeWorkItems(conditional, label), null);
+  conditional[0].confirmed = true;
+  assert.ok(scopeWorkItems(conditional, label));
+});
+
+test("Labor ranges persist without FX and third-party charges are quoted independently", () => {
+  const rows = [{ title: "سایت", min: 28, max: 47 }];
+  assert.deepEqual(estimateTotals(rows), { minHours: 28, maxHours: 47, usdMin: 840, usdMax: 1410 });
+  assert.equal(calculatePrice(rows, "TOMAN", ""), null);
+  const costs = [{ title: "هاست", amount: "۲۵", currency: "USD", frequency: "monthly", payer: "client" }];
+  const lines = costText(readCosts(costs));
+  const message = persianQuote({ subject: "سایت", amount: 100000000, currency: "TOMAN", rows, costLines: lines });
+  assert.match(message, /۱۰۰٬۰۰۰٬۰۰۰ تومان/);
+  assert.match(message, /هاست.*USD.*ماهانه.*مشتری/);
+  const snapshot = quoteSnapshot({ subject: "سایت", amount: "100000000", currency: "TOMAN", rate: "100000",
+    rateDate: null, rows, costs, message }, "مشتری نمونه");
+  assert.deepEqual([snapshot.amount, snapshot.exchange_rate, snapshot.min_hours, snapshot.max_hours], [100000000, 100000, 28, 47]);
+  assert.equal(snapshot.costs[0].currency, "USD");
+  assert.deepEqual([compareEffort(40, 28, 47, false), compareEffort(48, 28, 47, false),
+    compareEffort(48, 28, 47, true)], ["within", "above", "changed"]);
 });
