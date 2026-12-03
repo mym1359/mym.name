@@ -283,6 +283,63 @@ test("Workspace migration, isolation and consultation lifecycle on PostgreSQL", 
       await role("anon");
       assert.equal(await reserve(token,"2".repeat(64)),false);
     });
+    await t.test("Request notifications are private, transactional, and retry only the affected channel", async () => {
+      await role("postgres");
+      await db.exec(await readFile(
+        new URL("../supabase/migrations/20261203095023_request_notification_outbox.sql", import.meta.url),
+        "utf8",
+      ));
+      await db.exec(await readFile(
+        new URL("../supabase/migrations/20261203095710_sign_request_notification_wakeups.sql", import.meta.url),
+        "utf8",
+      ));
+      const key = "c".repeat(64);
+      await q("insert into mym_private.notification_worker(digest) values(sha256(convert_to($1,'UTF8')))", [key]);
+      assert.deepEqual(await q("select * from mym_private.request_notifications"), []);
+      const wakeup = crypto.randomUUID();
+      const oldWakeup = crypto.randomUUID();
+      await q("insert into mym_private.notification_wakeups values($1,now()+interval '90 seconds'),($2,now()-interval '1 second')", [wakeup,oldWakeup]);
+      const newRequest = crypto.randomUUID();
+      await role("authenticated", id1);
+      const create = body => q("select mym_create_request($1, 'assistant', 'درخواست آزمایشی', $2)", [newRequest, body]);
+      await assert.rejects(create(" "));
+      await create("شرح درخواست");
+      await create("شرح درخواست");
+      assert.equal((await q("select * from mym_list_requests('',$1)", [newRequest])).length, 1);
+      await assert.rejects(q("select * from mym_claim_request_notifications($1,$2)", [key, ["email"]]), /permission denied/i);
+      await role("authenticated", id2);
+      assert.deepEqual(await q("select * from mym_list_requests('',$1)", [newRequest]), []);
+      await role("anon");
+      const consume = nonce => q("select mym_consume_request_notification_wakeup($1,$2) as ok", [key,nonce]);
+      assert.equal((await consume(wakeup))[0].ok,true);
+      assert.equal((await consume(wakeup))[0].ok,false);
+      assert.equal((await consume(oldWakeup))[0].ok,false);
+      const claim = channels => q("select * from mym_claim_request_notifications($1,$2)", [key, channels]);
+      const finish = (job, sent) => q("select mym_finish_request_notification($1,$2,$3,$4) as ok",
+        [key, job.id, job.lease_id, sent]);
+      await assert.rejects(q("select * from mym_claim_request_notifications($1,$2)", ["d".repeat(64), ["email"]]));
+      await assert.rejects(q("select * from mym_private.request_notifications"));
+      const [email] = await claim(["email"]);
+      assert.deepEqual([email.request_id,email.subject,email.topic,email.client_email,email.body],
+        [newRequest,"درخواست آزمایشی","assistant","one@example.test","شرح درخواست"]);
+      assert.deepEqual(await claim(["email"]), []);
+      assert.equal((await finish(email, true))[0].ok, true);
+      const [telegram] = await claim(["telegram"]);
+      assert.equal((await finish(telegram, false))[0].ok, true);
+      assert.deepEqual(await claim(["telegram"]), []);
+      await role("postgres");
+      assert.equal((await q("select count(*) n from mym_private.request_notifications where request_id=$1", [newRequest]))[0].n, 3);
+      await q("update mym_private.request_notifications set next_attempt_at=now()-interval '1 second' where id=$1", [telegram.id]);
+      await role("anon");
+      const [retry] = await claim(["email","telegram"]);
+      assert.equal(retry.id, telegram.id);
+      assert.notEqual(retry.lease_id, telegram.lease_id);
+      assert.equal((await finish(telegram, true))[0].ok, false);
+      assert.equal((await finish(retry, true))[0].ok, true);
+      const [whatsapp] = await claim(["whatsapp"]);
+      assert.equal(whatsapp.request_id, newRequest);
+    });
+
   } finally {
     await db.close();
   }

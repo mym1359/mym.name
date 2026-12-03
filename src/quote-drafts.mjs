@@ -29,6 +29,9 @@ function draftContent(draft) {
     .filter(row => row && ["title", "amount", "frequency", "payer"].every(key => typeof row[key] === "string"))
     .map(({ title, amount, currency, frequency, payer }) => ({ title, amount, currency: currency ?? draft.currency ?? "USD", frequency, payer })) : [];
   content.rateDate = /^\d{4}-\d{2}-\d{2}$/.test(draft?.rateDate) ? draft.rateDate : null;
+  content.rateSource = draft?.rateSource === "nerkhara" ? "nerkhara" : content.rateDate ? "frankfurter" : null;
+  content.rateObservedAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(draft?.rateObservedAt) &&
+    Number.isFinite(Date.parse(draft.rateObservedAt)) ? draft.rateObservedAt : null;
   content.replyId = uuidFormat.test(draft?.replyId?.id) && typeof draft.replyId.text === "string"
     ? { id: draft.replyId.id, text: draft.replyId.text,
       ...(typeof draft.replyId.signature === "string" ? { signature: draft.replyId.signature } : {}) } : null;

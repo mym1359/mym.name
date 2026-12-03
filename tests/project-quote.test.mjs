@@ -93,6 +93,9 @@ test("the quote API authorizes FX access and rejects external brief analysis", a
   const token = "Bearer sample.jwt.for.admin";
   const calls = [];
   let admin = false;
+  let iranStale = false;
+  let iranUnit = "IRT";
+  const iranTime = new Date().toISOString();
   t.mock.method(globalThis, "fetch", async (url, options) => {
     calls.push(String(url));
     if (String(url).includes("/rpc/mym_is_admin")) {
@@ -102,6 +105,10 @@ test("the quote API authorizes FX access and rejects external brief analysis", a
     }
     if (String(url) === "https://api.frankfurter.dev/v2/rate/USD/EUR") {
       return Response.json({ base: "USD", quote: "EUR", rate: 0.92, date: "2026-11-30" });
+    }
+    if (String(url) === "https://nerkhara.com/api/v1/latest/usd.json") {
+      return Response.json({ api:"nerkhara/v1", item:{ id:"usd", unit:iranUnit, price:298275,
+        stale:iranStale, updated_utc:iranTime.slice(0,19) } });
     }
     assert.fail("Unexpected external request: " + url);
   });
@@ -123,7 +130,16 @@ test("the quote API authorizes FX access and rejects external brief analysis", a
 
   admin = true;
   assert.deepEqual(await run(rate), [200, { rate: 0.92, date: "2026-11-30" }]);
-  assert.equal((await run({ action: "rate", currency: "TOMAN" }))[0], 400);
+  const iranQuote = currency => run({ action:"rate", currency });
+  const [marketCode, marketRate] = await iranQuote("TOMAN");
+  assert.equal(marketCode, 200);
+  assert.deepEqual([marketRate.rate, marketRate.source, marketRate.date], [298275, "nerkhara", iranTime.slice(0,10)]);
+  assert.equal((await iranQuote("IRR"))[1].rate, 2982750);
+  iranStale = true;
+  assert.equal((await iranQuote("TOMAN"))[0], 422);
+  iranStale = false;
+  iranUnit = "USD";
+  assert.equal((await iranQuote("TOMAN"))[0], 422);
   const estimate = { action: "estimate", service: "website", lang: "fa", brief: "Site with a booking calendar" };
   const previousCalls = calls.length;
   assert.equal((await run(estimate))[0], 400);

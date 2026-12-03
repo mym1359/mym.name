@@ -215,13 +215,19 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore,
     renderRows();
     invalidate();
   }
+  const observedTime = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" });
+  function rateDescription(source, date, timestamp) {
+    if (source === "usd") return t.automaticRate;
+    if (!date) return t.manualRate;
+    const label = source === "nerkhara" ? t.iranRateSource : t.rateSource;
+    return `${label} · ${timestamp && Number.isFinite(Date.parse(timestamp))
+      ? observedTime.format(new Date(timestamp)) + " (Asia/Tehran)" : date}`;
+  }
   function showRate(label = "") {
-    const manualOnly = ["IRR", "TOMAN"].includes(active.currency);
     field("rate").readOnly = active.currency === "USD";
-    action("rate").disabled = field("rate").readOnly || manualOnly;
-    query("#quote-rate-source").textContent = label || (
-      active.currency === "USD" ? t.automaticRate :
-      active.rateDate ? `${t.rateSource} · ${active.rateDate}` : t.manualRate
+    action("rate").disabled = field("rate").readOnly || active.demo;
+    query("#quote-rate-source").textContent = label || rateDescription(
+      active.currency === "USD" ? "usd" : active.rateSource, active.rateDate, active.rateObservedAt,
     );
   }
   async function loadRate() {
@@ -229,7 +235,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore,
     const revision = ++rateRevision;
     const currency = draft.currency;
     showRate();
-    if (["USD", "IRR", "TOMAN"].includes(currency) || draft.demo) return;
+    if (currency === "USD" || draft.demo) return;
     showRate(t.rateLoading);
     action("rate").disabled = true;
     try {
@@ -237,6 +243,8 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore,
       if (active !== draft || revision !== rateRevision) return;
       draft.rate = String(result.rate);
       draft.rateDate = result.date;
+      draft.rateSource = result.source === "nerkhara" ? "nerkhara" : "frankfurter";
+      draft.rateObservedAt = result.observedAt ?? null;
       field("rate").value = draft.rate;
       invalidate();
       showRate();
@@ -249,6 +257,8 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore,
     active.currency = currency;
     active.rate = currency === "USD" ? "1" : "";
     active.rateDate = null;
+    active.rateSource = null;
+    active.rateObservedAt = null;
     active.amount = "";
     field("currency").value = currency;
     field("rate").value = active.rate;
@@ -294,7 +304,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore,
       target, demo, country, service, subject, brief, currency,
       rows: [{ title: "", min: "", max: "" }],
       rate: currency === "USD" ? "1" : "",
-      amount: "", rateDate: null, budget: "", relationship: "", message: "",
+      amount: "", rateDate: null, rateSource: null, rateObservedAt: null, budget: "", relationship: "", message: "",
       stale: false, sent: false, replyId: null, saved: null, unsaved: false,
       costs: [], recipient: "", offsiteId: null,
       timeline: "", revisions: "", validUntil: "", assumptions: "", exclusions: "",
@@ -423,6 +433,8 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore,
     if (input.name === "rate") {
       ++rateRevision;
       active.rateDate = null;
+      active.rateSource = null;
+      active.rateObservedAt = null;
       showRate();
     }
     if (input.name === "message") {
@@ -608,8 +620,7 @@ export function createQuoteWorkspace({ lang, escape, request, reply, draftStore,
           ${comparison ? `· ${t.effortResults[comparison]}` : ""}</p>
         <details><summary>${t.message}</summary><p class="quote-history-message" dir="auto">${escape(payload.message)}</p>
           <p class="mini">${t.rate} <bdi>${number.format(payload.exchange_rate)}</bdi> ${escape(payload.currency)}
-            · ${payload.rate_source === "frankfurter" ? t.rateSource : payload.rate_source === "usd" ? t.automaticRate : t.manualRate}
-            ${payload.rate_date ? `· ${escape(payload.rate_date)}` : ""}</p></details>
+            · ${escape(rateDescription(payload.rate_source, payload.rate_date, payload.rate_observed_at))}</p></details>
         <button class="btn outline" type="button" data-quote="history-save">${t.saveOutcome}</button>
       </article>`;
     }).join("");

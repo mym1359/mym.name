@@ -12,6 +12,9 @@ const root = document.querySelector("#workspace"),
 const adminPage = document.body.dataset.route === "admin",
   locale = lang === "fa" ? "fa-IR" : "en-US",
   base = lang === "fa" ? "/fa/" : "/";
+const notificationRequest = adminPage ? new URLSearchParams(location.search).get("request") : null;
+const linkedRequest = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(notificationRequest ?? "")
+  ? notificationRequest.toLowerCase() : "";
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -199,6 +202,10 @@ async function boot() {
     root.innerHTML = `<div class="panel"><p>${t.denied}</p><div class="form-actions"><a class="btn primary" href="${base}portal/">${t.clientLink}</a><button class="link-button" data-act="exit">${t.logout}</button></div><p id="app-note" role="status"></p></div>`;
     return;
   }
+  if (linkedRequest && !demo) {
+    search = linkedRequest;
+    selected = { id: linkedRequest };
+  }
   chatDraft = !adminPage && !demo ? readDraft() : null;
   if (chatDraft) formKey = chatDraft.id;
   composer = Boolean(chatDraft) ||
@@ -350,7 +357,7 @@ async function connect() {
       (event === "SIGNED_IN" && session?.user?.id !== current)
     ) {
       current = session?.user?.id || null;
-      location.replace(location.pathname);
+      location.replace(location.pathname + (current && linkedRequest ? `?request=${linkedRequest}` : ""));
     }
   });
   if (data?.session) {
@@ -376,7 +383,7 @@ async function connect() {
   const returnUrl =
     location.origin +
     location.pathname +
-    (new URLSearchParams(location.search).get("new") === "1" ? "?new=1" : "");
+    (linkedRequest ? `?request=${linkedRequest}` : new URLSearchParams(location.search).get("new") === "1" ? "?new=1" : "");
   $("#email-login").addEventListener("submit", (e) => {
     e.preventDefault();
     const btn = e.target.querySelector("button");

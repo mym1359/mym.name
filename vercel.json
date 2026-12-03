@@ -101,6 +101,9 @@
     },
     "api/project-quote.js": {
       "maxDuration": 40
+    },
+    "api/request-notifications.js": {
+      "maxDuration": 35
     }
   }
 }

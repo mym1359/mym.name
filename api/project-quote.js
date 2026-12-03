@@ -20,10 +20,32 @@ async function isAdmin(authorization) {
 }
 
 export function validQuoteInput(body) {
-  return body?.action === "rate" && isCurrency(body.currency) && !["TOMAN", "IRR"].includes(body.currency);
+  return body?.action === "rate" && isCurrency(body.currency);
+}
+
+const iranMarketUrl = "https://nerkhara.com/api/v1/latest/usd.json";
+
+async function getIranRate(currency) {
+  const response = await fetch(iranMarketUrl, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw Error("Iran exchange rate unavailable");
+  const { api, item } = await response.json();
+  if (api !== "nerkhara/v1" || item?.id !== "usd" || item.unit !== "IRT" ||
+      item.stale !== false || !Number.isFinite(item.price) || item.price <= 0 || item.price > 100000000 ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?$/.test(item.updated_utc)) return null;
+  const timestamp = Date.parse(item.updated_utc.endsWith("Z") ? item.updated_utc : item.updated_utc + "Z");
+  const age = Date.now() - timestamp;
+  if (!Number.isFinite(age) || age < -300000 || age > 24 * 60 * 60 * 1000) return null;
+  const observedAt = new Date(timestamp).toISOString();
+  return {
+    rate: item.price * (currency === "IRR" ? 10 : 1),
+    date: observedAt.slice(0, 10),
+    observedAt,
+    source: "nerkhara",
+  };
 }
 
 async function getRate(currency) {
+  if (currency === "TOMAN" || currency === "IRR") return getIranRate(currency);
   if (currency === "USD") return { rate: 1, date: null };
   const response = await fetch(`https://api.frankfurter.dev/v2/rate/USD/${currency}`, {
     signal: AbortSignal.timeout(6000),

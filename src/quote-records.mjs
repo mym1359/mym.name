@@ -48,8 +48,9 @@ export function quoteSnapshot(draft, recipient = "") {
   return {
     subject, recipient: recipient.trim(), message, amount, currency: draft.currency,
     exchange_rate: draft.currency === "USD" ? 1 : numeric(draft.rate),
-    rate_source: draft.currency === "USD" ? "usd" : draft.rateDate ? "frankfurter" : "manual",
+    rate_source: draft.currency === "USD" ? "usd" : draft.rateSource ?? (draft.rateDate ? "frankfurter" : "manual"),
     rate_date: draft.rateDate,
+    rate_observed_at: draft.rateObservedAt ?? null,
     min_hours: price.minHours, max_hours: price.maxHours,
     rows: readEstimate(draft.rows),
     costs,
