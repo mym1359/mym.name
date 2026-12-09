@@ -1,5 +1,12 @@
-.chat-wrap:has(#open-chat:not([hidden])) {
-  padding-block: 20px;
+.chat-wrap {
+  position: fixed;
+  z-index: 8;
+  inset-inline-end: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  inset-block-end: max(14px, env(safe-area-inset-bottom));
+}
+
+body:has(#open-chat:not([hidden])) > footer {
+  padding-block-end: max(60px, calc(env(safe-area-inset-bottom) + 52px));
 }
 
 #open-chat {
@@ -14,6 +21,7 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 4px 18px #071f2930;
 }
 
 #open-chat svg {
@@ -22,10 +30,11 @@
 }
 
 #consult-chat {
-  box-sizing: border-box;
-  margin-block-start: 12px;
-  width: min(100%, 560px);
-  padding: 0;
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + 10px);
+  inline-size: min(24rem, calc(100vw - 2 * max(14px, env(safe-area-inset-left), env(safe-area-inset-right))));
+  max-block-size: min(34rem, 68dvh, calc(100dvh - 78px - env(safe-area-inset-bottom)));
   border: 1px solid #84b1ad;
   border-radius: 18px;
   background: #fff;
@@ -33,7 +42,9 @@
   font: inherit;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 12px 32px #091e2c36;
 }
 
 .chat-head,
@@ -42,6 +53,9 @@
   flex: none;
 }
 .chat-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -74,6 +88,7 @@
   overflow: auto;
   min-height: 60px;
   max-height: 42dvh;
+  flex: 1 1 auto;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -100,6 +115,7 @@
   padding: 0 14px;
   display: grid;
   gap: 5px;
+  flex: none;
 }
 .chat-prompts[hidden] {
   display: none;

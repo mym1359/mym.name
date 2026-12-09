@@ -4,6 +4,7 @@ const lang = document.documentElement.lang;
 const fa = lang === "fa";
 const panel = document.querySelector("#consult-chat");
 const opener = document.querySelector("#open-chat");
+const closeButton = panel.querySelector(".chat-close");
 const log = panel.querySelector('[role="log"]');
 const field = panel.querySelector("textarea");
 const suggestions = panel.querySelector(".chat-prompts");
@@ -140,9 +141,9 @@ panel.querySelector("form").onsubmit = (e) => {
 function closeChat() {
   panel.hidden = true;
   opener.setAttribute("aria-expanded", "false");
-  opener.focus();
+  opener.focus({ preventScroll: true });
 }
-panel.querySelector(".chat-close").onclick = closeChat;
+closeButton.onclick = closeChat;
 panel.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeChat();
 });
@@ -153,5 +154,6 @@ export function openChat() {
   }
   panel.hidden = false;
   opener.setAttribute("aria-expanded", "true");
-  field.focus();
+  const firstControl = matchMedia("(pointer: coarse)").matches ? closeButton : field;
+  firstControl.focus({ preventScroll: true });
 }
