@@ -653,8 +653,18 @@ p,
   margin-top: 30px;
 }
 .service-grid article {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-items: start;
   border-top: 2px solid var(--teal);
   padding: 23px 8px 6px 0;
+}
+@supports (grid-template-rows: subgrid) {
+  .service-grid article {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
 }
 .service-grid article > .icon,
 .bio-facts .icon {
