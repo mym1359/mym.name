@@ -64,6 +64,7 @@ export function render(lang, route, base, live, preview = false) {
     fa = lang === "fa";
   const projectLabel = (type) => type === "research" ? c.rd : c[type];
   const project = projects.find((p) => "work/" + p.id === route),
+    detailArt = project?.art || project?.id,
     installment = route === installmentProjectRoute,
     article = installment ? installmentProject[lang] : route === mortgageProjectRoute ? mortgageProject[lang] : null,
     articleArt = installment ? "initiative" : "mortgage-review",
@@ -111,7 +112,7 @@ export function render(lang, route, base, live, preview = false) {
   const chatPanel = chat ? `<div class="wrap chat-wrap"><button type="button" id="open-chat" aria-expanded="false" aria-controls="consult-chat" hidden>${icon("chat")}${chatLabel}</button><section id="consult-chat" aria-labelledby="chat-heading" hidden><div class="chat-head"><h2 id="chat-heading">${chatLabel}</h2><button type="button" class="chat-close" aria-label="${fa ? "بستن" : "Close"}">×</button></div><div class="chat-history" role="log" aria-live="polite" aria-label="${fa ? "گفت‌وگو" : "Conversation"}"><p class="chat-bubble assistant">${fa ? "کدام کار در کسب‌وکارتان وقت زیادی می‌گیرد؟ سؤال را با دستیار هوش مصنوعی مطرح کنید. برای بررسی تخصصی می‌توانید آن را برای مشاور بفرستید." : "Which task takes the most time in your business? Ask the AI assistant. You can send questions that need a closer look to the consultant."}</p></div><div class="chat-prompts"></div><form class="chat-form"><label for="chat-question">${fa ? "سؤال شما · بدون اطلاعات محرمانه" : "Your question · omit confidential details"}</label><textarea id="chat-question" dir="auto" rows="2" maxlength="1000" required></textarea><button>${fa ? "ارسال سؤال" : "Ask question"}</button></form></section></div>` : "";
   const footer = `<footer><div class="wrap foot-inner">${wordmark}<p>${c.credit}</p><nav><a href="${profiles.github}" rel="me">${c.github}</a><a href="${profiles.linkedin}" rel="me">${c.linkedin}</a><a href="${profiles.instagram}" rel="me">${c.instagram}</a><a href="mailto:${profiles.email}">${c.email}</a><a href="${url("privacy")}">${c.privacy}</a><a href="${url("admin")}">${c.admin}</a></nav></div></footer>`;
   function projectImage(p, card, priority = false) {
-    const art = "/art/" + p.id;
+    const art = "/art/" + (p.art || p.id);
     const medium = p.id === "initiative" ? art : art + "-750";
     const sizes = card
       ? "(max-width: 480px) calc(100vw - 32px), (max-width: 740px) 43vw, (max-width: 1220px) 31vw, 380px"
@@ -210,7 +211,7 @@ export function render(lang, route, base, live, preview = false) {
     canonical = base + url(route);
   const tags =
     base && !secure && route !== "404"
-      ? `<link rel="canonical" href="${canonical}">${["en", "fa", "x-default"].map((l) => `<link rel="alternate" hreflang="${l}" href="${base + pathFor(l === "fa" ? "fa" : "en", route)}">`).join("")}<meta property="og:url" content="${canonical}"><meta property="og:image" content="${base}/art/${article ? articleArt : project?.id || "hero"}.webp">`
+      ? `<link rel="canonical" href="${canonical}">${["en", "fa", "x-default"].map((l) => `<link rel="alternate" hreflang="${l}" href="${base + pathFor(l === "fa" ? "fa" : "en", route)}">`).join("")}<meta property="og:url" content="${canonical}"><meta property="og:image" content="${base}/art/${article ? articleArt : detailArt || "hero"}.webp">`
       : "";
   const graph = [];
   const personId = base + "/#mym",
@@ -262,7 +263,7 @@ export function render(lang, route, base, live, preview = false) {
   if (base && project) {
     graph.push({
       "@type": "CreativeWork", name: project[lang].name, description: project[lang].summary,
-      inLanguage: lang, url: canonical, image: base + "/art/" + project.id + ".webp",
+      inLanguage: lang, url: canonical, image: base + "/art/" + detailArt + ".webp",
       creator: { "@type": "Person", "@id": personId, name: name[lang] },
     });
   }

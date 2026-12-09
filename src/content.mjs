@@ -436,11 +436,12 @@ export const projects = [
   {
     id: "initiative",
     type: "research",
+    art: "us-initiative",
     en: {
       name: "U.S. initiative",
       seoTitle: "U.S. Mortgage Servicing and Credit Research",
       subtitle: "Mortgage servicing and credit research",
-      imageAlt: "Intersecting blue waves on a dark background, the U.S. initiative cover",
+      imageAlt: "An analyst reviews mortgage payment records beside a U.S. flag and a photograph of a house.",
       summary:
         "Independent research on U.S. banking workflows, beginning with evidence-based review of mortgage repayments after a loan modification.",
       tags: ["Research", "Mortgage servicing"],
@@ -453,7 +454,7 @@ export const projects = [
     fa: {
       name: "طرح آمریکا",
       subtitle: "پژوهش خدمات وام مسکن و اعتبارسنجی",
-      imageAlt: "موج‌های آبی متقاطع روی زمینهٔ تیره، تصویر روی جلد طرح آمریکا",
+      imageAlt: "کارشناس در حال بررسی سوابق پرداخت وام مسکن، کنار پرچم آمریکا و عکس یک خانه.",
       summary:
         "پژوهشی مستقل دربارهٔ گردش کار بانکی در آمریکا، با تمرکز اولیه بر بازبینی مستند بازپرداخت وام مسکن پس از اصلاح شرایط وام.",
       tags: ["پژوهش", "خدمات وام مسکن"],
