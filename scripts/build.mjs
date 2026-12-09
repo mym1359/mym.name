@@ -6,12 +6,8 @@ import { pathFor } from "../src/content.mjs";
 const root = path.resolve(import.meta.dirname, ".."),
   dist = path.join(root, "dist"),
   assets = path.join(dist, "assets");
-const deploymentHost =
-  process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-const origin =
-  process.env.SITE_URL || (deploymentHost ? "https://" + deploymentHost : "");
-const base = origin ? new URL(origin).origin : "";
-const preview = Boolean(process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production");
+const base = "https://www.mym.name";
+const preview = process.env.VERCEL_ENV !== "production";
 const url = process.env.SUPABASE_URL || "",
   key = process.env.SUPABASE_PUBLISHABLE_KEY || "";
 if (Boolean(url) !== Boolean(key))
@@ -28,8 +24,6 @@ if (key && !key.startsWith("sb_publishable_")) {
       "Only a Supabase publishable or legacy anon key can be included in the frontend.",
     );
 }
-if (base && new URL(base).protocol !== "https:")
-  throw Error("Canonical site URL must be HTTPS.");
 await rm(dist, { recursive: true, force: true });
 await mkdir(assets, { recursive: true });
 await cp(path.join(root, "public"), dist, { recursive: true });
@@ -79,7 +73,7 @@ await build({
   chunkNames: "chunk-[hash]",
   define: {
     __ANALYTICS__: JSON.stringify(
-      Boolean(base && url && process.env.MYM_ANALYTICS_TOKEN),
+      Boolean(url && process.env.MYM_ANALYTICS_TOKEN),
     ),
   },
 });
@@ -95,9 +89,11 @@ for (const lang of ["en", "fa"])
 await writeFile(path.join(dist, "404.html"), render("en", "404", base, false));
 await writeFile(
   path.join(dist, "robots.txt"),
-  `User-agent: *\nDisallow: /api/\n${base && !preview ? "Sitemap: " + base + "/sitemap.xml\n" : ""}`,
+  preview
+    ? "User-agent: *\nDisallow: /\n"
+    : `User-agent: *\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`,
 );
-if (base && !preview) {
+if (!preview) {
   const entries = routes
     .filter((r) => !["admin", "portal"].includes(r))
     .flatMap((r) =>

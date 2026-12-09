@@ -2,11 +2,11 @@ import { saveDraft } from "./chat-draft.mjs";
 
 const lang = document.documentElement.lang;
 const fa = lang === "fa";
-const dialog = document.querySelector("#consult-chat");
+const panel = document.querySelector("#consult-chat");
 const opener = document.querySelector("#open-chat");
-const log = dialog.querySelector('[role="log"]');
-const field = dialog.querySelector("textarea");
-const suggestions = dialog.querySelector(".chat-prompts");
+const log = panel.querySelector('[role="log"]');
+const field = panel.querySelector("textarea");
+const suggestions = panel.querySelector(".chat-prompts");
 const ask = fa
   ? [
       "از کجا هوش مصنوعی را در شرکتم شروع کنم؟",
@@ -19,7 +19,7 @@ const ask = fa
       "How do we measure ROI?",
     ];
 const history = [];
-const send = dialog.querySelector(".chat-form button");
+const send = panel.querySelector(".chat-form button");
 let pending = false;
 let guideTopic = null;
 function bubble(text, from) {
@@ -133,13 +133,25 @@ for (const q of ask) {
   button.onclick = () => submit(q);
   suggestions.append(button);
 }
-dialog.querySelector("form").onsubmit = (e) => {
+panel.querySelector("form").onsubmit = (e) => {
   e.preventDefault();
   submit(field.value);
 };
-dialog.querySelector(".chat-close").onclick = () => dialog.close();
-dialog.addEventListener("close", () => opener.focus());
+function closeChat() {
+  panel.hidden = true;
+  opener.setAttribute("aria-expanded", "false");
+  opener.focus();
+}
+panel.querySelector(".chat-close").onclick = closeChat;
+panel.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeChat();
+});
 export function openChat() {
-  if (!dialog.open) dialog.showModal();
+  if (!panel.hidden) {
+    closeChat();
+    return;
+  }
+  panel.hidden = false;
+  opener.setAttribute("aria-expanded", "true");
   field.focus();
 }

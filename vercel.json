@@ -4,6 +4,41 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/:page(fa|(?:fa/)?(?:about|expertise|privacy|admin|portal|work(?:/(?:darj|sepam|iran-archive|family-loan-fund|initiative(?:/(?:mortgage-repayment-review|installment-repayment-review))?))?)|demos/installment-repayment-review)/index.html",
+      "destination": "/:page/",
+      "statusCode": 301
+    },
+    {
+      "source": "/404.html",
+      "destination": "/404/",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "mym-studio.vercel.app" }],
+      "destination": "https://www.mym.name/",
+      "statusCode": 301
+    },
+    {
+      "source": "/:page(fa|(?:fa/)?(?:about|expertise|privacy|work(?:/.*)?))/",
+      "has": [{ "type": "host", "value": "mym-studio.vercel.app" }],
+      "destination": "https://www.mym.name/:page/",
+      "statusCode": 301
+    },
+    {
+      "source": "/:resource(robots\\.txt|sitemap\\.xml)",
+      "has": [{ "type": "host", "value": "mym-studio.vercel.app" }],
+      "destination": "https://www.mym.name/:resource",
+      "statusCode": 301
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -44,24 +79,16 @@
       ]
     },
     {
-      "source": "/:section(admin|portal)/:path*",
+      "source": "/demos/installment-repayment-review/",
       "headers": [
         {
           "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "private, no-store"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "no-referrer"
+          "value": "noindex, follow"
         }
       ]
     },
     {
-      "source": "/fa/:section(admin|portal)/:path*",
+      "source": "/:privatePage((?:fa/)?(?:admin|portal)(?:/.*)?)",
       "headers": [
         {
           "key": "X-Robots-Tag",

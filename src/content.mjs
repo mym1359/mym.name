@@ -27,11 +27,14 @@ export const copy = {
     identity: "Independent AI consulting",
     seo: {
       homeTitle: "AI consulting for businesses",
-      homeDescription: "Mohammad Moghaddam brings 20 years of banking experience to practical AI consulting, website design, AI assistants, chatbots, and CMS and CRM development.",
+      homeDescription: "AI consulting for businesses by Mohammad Moghaddam, drawing on 20 years in banking and experience in programming and data analysis.",
       workTitle: "Banking systems and applied technology projects",
       workDescription: "Explore Darj and Sepam, projects for Iranian archives and interest-free family lending, and independent U.S. mortgage research.",
-      servicesTitle: "Business AI consulting services",
-      servicesDescription: "Build a business website, an AI assistant or chatbot, or a connected content and customer management system with MYM.",
+      servicesTitle: "Website Design, AI Agents and Chatbots",
+      servicesDescription: "Explore website design, AI agent and chatbot development, integrated CMS and CRM, and data analysis services from MYM.",
+      aboutTitle: "Mohammad Moghaddam, AI Consultant",
+      aboutDescription: "Meet Mohammad Moghaddam, founder of MYM. Learn about his statistics background, 20 years in banking and work on applied AI systems.",
+      privacyDescription: "Read how MYM handles website visits, sign-in details and consultation requests, and how to ask about your data.",
     },
     headline: ["Work smarter today.", "Get ahead tomorrow."],
     intro:
@@ -175,11 +178,14 @@ export const copy = {
     identity: "مشاوره مستقل هوش مصنوعی",
     seo: {
       homeTitle: "مشاوره هوش مصنوعی برای کسب‌وکارها",
-      homeDescription: "محمد مقدم، مشاور هوش مصنوعی و بنیان‌گذار MYM، با ۲۰ سال تجربهٔ بانکی برای کسب‌وکارها وب‌سایت، دستیار هوشمند، چت‌بات و سامانه‌های مدیریت محتوا و ارتباط با مشتری می‌سازد.",
+      homeDescription: "مشاوره هوش مصنوعی برای کسب‌وکارها با محمد مقدم، بر پایهٔ ۲۰ سال تجربهٔ بانکی و سابقهٔ برنامه‌نویسی و تحلیل داده.",
       workTitle: "سامانه‌های بانکی و پروژه‌های کاربردی",
       workDescription: "با درج و سپام، سامانهٔ اسناد و گنجینهٔ ایران، سامانهٔ قرض‌الحسنهٔ خانوادگی و پژوهش مستقل وام مسکن آمریکا آشنا شوید.",
-      servicesTitle: "خدمات مشاوره هوش مصنوعی برای کسب‌وکارها",
-      servicesDescription: "طراحی وب‌سایت، ساخت دستیار هوشمند و چت‌بات، و ساخت سامانه‌های یکپارچهٔ مدیریت محتوا و ارتباط با مشتری برای کسب‌وکار شما.",
+      servicesTitle: "طراحی سایت، ساخت دستیار هوشمند و چت‌بات",
+      servicesDescription: "خدمات طراحی سایت، ساخت دستیار هوشمند و چت‌بات، سامانهٔ یکپارچهٔ مدیریت محتوا و CRM و تحلیل داده را در MYM ببینید.",
+      aboutTitle: "محمد مقدم، مشاور هوش مصنوعی",
+      aboutDescription: "با محمد مقدم، بنیان‌گذار MYM، و سابقهٔ او در آمار، ۲۰ سال کار بانکی و طراحی سامانه‌های هوش مصنوعی آشنا شوید.",
+      privacyDescription: "ببینید MYM اطلاعات بازدید، ورود و درخواست مشاوره را چگونه مدیریت می‌کند و چطور می‌توانید دربارهٔ داده‌هایتان بپرسید.",
     },
     headline: ["امروز هوشمند شو،", "فردا جلوتر باش"],
     intro:
@@ -313,6 +319,7 @@ export const projects = [
     en: {
       name: "Darj",
       subtitle: "Intelligent collections",
+      imageAlt: "A bank officer reviewing paper files beside a laptop",
       summary:
         "A system designed for Bank Maskan to support the work of following up on outstanding bank receivables.",
       tags: ["Banking", "Collections"],
@@ -325,6 +332,7 @@ export const projects = [
     fa: {
       name: "درج",
       subtitle: "وصول هوشمند مطالبات",
+      imageAlt: "کارشناس بانک در حال بررسی پرونده‌های کاغذی کنار لپ‌تاپ",
       summary:
         "سامانه‌ای که برای بانک مسکن و با هدف پشتیبانی از فرایند پیگیری مطالبات معوق بانکی طراحی کردم.",
       tags: ["بانکداری", "وصول مطالبات"],
@@ -341,6 +349,7 @@ export const projects = [
     en: {
       name: "Sepam",
       subtitle: "Banking knowledge assistant",
+      imageAlt: "A bank officer using a digital assistant on a laptop beside an open notebook",
       summary:
         "An intelligent assistant designed for banking services, lending operations and customer credit assessment at Bank Maskan.",
       tags: ["AI assistant", "Lending"],
@@ -353,6 +362,7 @@ export const projects = [
     fa: {
       name: "سپام",
       subtitle: "دستیار هوشمند امور بانکی",
+      imageAlt: "کارشناس بانک کنار دفتر یادداشت باز، در حال کار با دستیار دیجیتال روی لپ‌تاپ",
       summary:
         "دستیاری برای خدمات بانکی، امور تسهیلات و اعتبارسنجی هوشمند مشتریان که برای بانک مسکن طراحی کردم.",
       tags: ["دستیار هوشمند", "تسهیلات"],
@@ -368,7 +378,9 @@ export const projects = [
     type: "applied",
     en: {
       name: "Iran Documents and Heritage Archive",
+      seoTitle: "Iran Documents and Heritage Digital Archive",
       subtitle: "Digital archive and document discovery",
+      imageAlt: "Bundles of paper documents beside a screen displaying a digital archive",
       summary: "A digital archive concept for organising Iranian documents, searching their records and preserving a reference to the original source.",
       tags: ["Digital archive", "Document management"],
       parts: [
@@ -379,7 +391,9 @@ export const projects = [
     },
     fa: {
       name: "سامانهٔ اسناد و گنجینهٔ ایران",
+      seoTitle: "سامانهٔ اسناد و گنجینهٔ ایران و آرشیو دیجیتال",
       subtitle: "آرشیو دیجیتال و جست‌وجوی اسناد",
+      imageAlt: "دسته‌های اسناد کاغذی کنار نمایشگر آرشیو دیجیتال",
       summary: "طرحی برای دسته‌بندی و جست‌وجوی اسناد و میراث مکتوب ایران که اطلاعات هر سند را به منبع اصلی آن پیوند می‌دهد.",
       tags: ["آرشیو دیجیتال", "مدیریت اسناد"],
       parts: [
@@ -394,7 +408,9 @@ export const projects = [
     type: "applied",
     en: {
       name: "Interest-Free Family Loan System",
+      seoTitle: "Family Loan Fund and Instalment Tracking",
       subtitle: "Fund, loan and instalment records",
+      imageAlt: "Two people checking a family fund ledger using a calculator",
       summary: "A system concept for organising family fund records, including member contributions, loans, instalments and balances.",
       tags: ["Family fund", "Instalment tracking"],
       parts: [
@@ -405,7 +421,9 @@ export const projects = [
     },
     fa: {
       name: "سامانهٔ قرض‌الحسنهٔ خانوادگی",
+      seoTitle: "سامانهٔ قرض‌الحسنهٔ خانوادگی و مدیریت اقساط",
       subtitle: "مدیریت صندوق، وام و اقساط",
+      imageAlt: "دو نفر در حال بررسی دفتر حساب صندوق خانوادگی با ماشین‌حساب",
       summary: "طرحی برای ثبت و پیگیری سهم اعضا، وام‌ها، سررسید اقساط و ماندهٔ صندوق قرض‌الحسنهٔ خانوادگی.",
       tags: ["صندوق خانوادگی", "پیگیری اقساط"],
       parts: [
@@ -420,7 +438,9 @@ export const projects = [
     type: "research",
     en: {
       name: "U.S. initiative",
+      seoTitle: "U.S. Mortgage Servicing and Credit Research",
       subtitle: "Mortgage servicing and credit research",
+      imageAlt: "Intersecting blue waves on a dark background, the U.S. initiative cover",
       summary:
         "Independent research on U.S. banking workflows, beginning with evidence-based review of mortgage repayments after a loan modification.",
       tags: ["Research", "Mortgage servicing"],
@@ -433,6 +453,7 @@ export const projects = [
     fa: {
       name: "طرح آمریکا",
       subtitle: "پژوهش خدمات وام مسکن و اعتبارسنجی",
+      imageAlt: "موج‌های آبی متقاطع روی زمینهٔ تیره، تصویر روی جلد طرح آمریکا",
       summary:
         "پژوهشی مستقل دربارهٔ گردش کار بانکی در آمریکا، با تمرکز اولیه بر بازبینی مستند بازپرداخت وام مسکن پس از اصلاح شرایط وام.",
       tags: ["پژوهش", "خدمات وام مسکن"],

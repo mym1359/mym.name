@@ -35,7 +35,9 @@ if (
   }).catch(() => {});
 }
 
-document.querySelector("#open-chat")?.addEventListener("click", async () => {
+const chatButton = document.querySelector("#open-chat");
+chatButton?.addEventListener("click", async () => {
   const { openChat } = await import("./chat.mjs");
   openChat();
 });
+if (chatButton) chatButton.hidden = false;

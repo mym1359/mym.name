@@ -623,17 +623,17 @@ p,
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.card-copy h3 {
+.card-copy :is(h2, h3) {
   margin-top: 10px;
   font-size: 1.75rem;
 }
-.card-copy h4 {
+.card-copy .card-subtitle {
   font-weight: 500;
   letter-spacing: -0.02em;
   font-size: 1.04rem;
   margin: 6px 0 12px;
 }
-.card-copy > p:not(.card-type) {
+.card-copy > p:not(.card-type, .card-subtitle) {
   font-size: 1rem;
 }
 .read-link {
@@ -676,8 +676,9 @@ p,
   color: #146567;
   box-sizing: content-box;
 }
-.service-grid h3 {
+.service-grid :is(h2, h3) {
   margin: 17px 0 10px;
+  font-size: 1.55rem;
 }
 .service-result {
   border-top: 1px solid var(--line);
@@ -797,11 +798,14 @@ footer {
   margin-top: 30px;
   gap: 5%;
 }
-.detail-split h2 {
+.detail-split .detail-subtitle {
   font-size: 1.6rem;
+  line-height: 1.15;
+  letter-spacing: -0.044em;
+  font-weight: 600;
   margin: 12px 0;
 }
-.detail-split p:not(.eyebrow) {
+.detail-split p:not(.eyebrow, .detail-subtitle) {
   color: #bfd5df;
 }
 .detail-split img {

@@ -52,7 +52,7 @@ export function orbitSection({ lang, c, eye, btn, url, projectLabel }) {
       <div class="hero-buttons">${btn("primary", url("portal") + "?new=1", c.consult, "chat")}${btn("ghost", "#projects", c.explore, "grid")}</div>
     </div>
     <div class="orbit-stage" data-orbit dir="ltr" aria-label="${labels.field}">
-      <img class="orbit-fallback" src="/art/hero.webp" width="1200" height="800" alt="">
+      <img class="orbit-fallback" src="/art/hero-800.webp" srcset="/art/hero-800.webp 800w, /art/hero.webp 1200w" sizes="(max-width: 740px) 100vw, 55vw" width="1200" height="800" fetchpriority="low" decoding="async" alt="">
       <canvas class="orbit-canvas" tabindex="0" aria-label="${labels.scene}"></canvas>
       <div class="orbit-eyeline" lang="${lang}" dir="${fa ? "rtl" : "ltr"}"><i aria-hidden="true"></i>${labels.field}</div>
       ${orbitProjects.map((p) => {

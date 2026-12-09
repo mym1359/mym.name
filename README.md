@@ -27,7 +27,7 @@ Open localhost on port 8000. Without Supabase settings the site provides an expl
 
 | Variable                   | Value                                                                                                                   |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `SITE_URL`                 | Canonical HTTPS visitor origin. For initial publication use the actual assigned Vercel domain.                          |
+| `SITE_URL`                 | HTTPS origin used by the sign-in and server-side request origin checks.                                                 |
 | `SUPABASE_URL`             | Project API origin, normally `https://<project-ref>.supabase.co`.                                                       |
 | `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key or legacy anon key. The build includes this in the public configuration.                       |
 | `MYM_ANALYTICS_TOKEN`      | A random 64-character hex token for the page-view collector only. Store only its SHA-256 digest in mym_private.collector. |
@@ -74,8 +74,9 @@ Open **Quote terms** to include a delivery schedule, revision rounds, assumption
 - The [Installment Repayment Review repository](https://github.com/mym1359/installment-repayment-review) owns the demo, case-study copy, and tests. The site pins a revision in `projects/installment-repayment-review`. To publish a new revision, advance that Git submodule commit and rerun the site tests and build.
 - Edit `src/content.mjs` for the bilingual portfolio copy and `src/workspace-copy.mjs` for portal text.
 - The supplied MYM mark, navy/teal/orange palette, local Poppins and Vazirmatn fonts, and brand tagline guide the design. Project artwork is illustrative. No internal bank screenshots or records are included.
-- Public pages are generated as HTML. Each locale has its own titles, descriptions, reciprocal language links, social metadata and sitemap entries. Account pages are marked noindex. The Supabase SDK loads only when a real account workspace is configured.
-- To move to a personal domain, add and verify it in the same Vercel project, update `SITE_URL`, change Supabase’s permitted redirects and Site URL, and redeploy. Preserve the same Supabase project to retain accounts and conversations. Once the new domain works, redirect the former production hostname to it.
+- Public pages are generated as HTML. Each locale has its own titles, descriptions, reciprocal language links, and social metadata. A Vercel production build publishes the sitemap and canonical URLs at `https://www.mym.name`. To inspect the crawlable output locally, run `VERCEL_ENV=production npm run build`. Other builds block indexing. Account pages and the interactive repayment demo are excluded from the sitemap. The Supabase SDK loads only when a real account workspace is configured.
+- The Search Console verification file in `public/` is served at the root of the production site. Keep it available after ownership verification.
+- To move to a different domain, add and verify it in the same Vercel project, update the canonical origin in `scripts/build.mjs`, update the redirects in `vercel.json` and the `SITE_URL` environment variable, and change Supabase’s permitted redirects and Site URL. Preserve the same Supabase project to retain accounts and conversations.
 - `.openai/hosting.json` identifies the owner’s private review site. Vercel does not use this manifest.
 
 Provider references: [Supabase email login](https://supabase.com/docs/guides/auth/auth-email-passwordless), [Google login](https://supabase.com/docs/guides/auth/social-login/auth-google), [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [Vercel Git deployments](https://vercel.com/docs/deployments) and [custom domains](https://vercel.com/docs/domains/working-with-domains).

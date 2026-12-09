@@ -2,8 +2,11 @@
 const scene = document.querySelector("[data-orbit]");
 const canvas = scene?.querySelector("canvas");
 const ctx = canvas?.getContext("2d");
-if (ctx) activate();
-
+if (ctx) {
+  const start = () => requestAnimationFrame(() => requestAnimationFrame(activate));
+  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 850 });
+  else start();
+}
 
 function createLetterLights() {
   if (!window.CSS?.highlights || !window.Intl?.Segmenter) return () => {};
