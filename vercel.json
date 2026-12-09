@@ -104,6 +104,9 @@
     },
     "api/request-notifications.js": {
       "maxDuration": 35
+    },
+    "api/telegram-consult.js": {
+      "maxDuration": 60
     }
   }
 }

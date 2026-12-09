@@ -45,6 +45,14 @@ The designated owner signs in at `/admin/` using the verified address. No admini
 
 The assistant accepts same-origin requests on the configured `SITE_URL` and the production MYM domains. The server calls Groq directly using `openai/gpt-oss-120b`. Create a key in a Groq Free organization and save it as the sensitive **Production** environment variable `GROQ_API_KEY` in Vercel. Redeploy after changing the key. The site uses a labeled local guide and the existing private referral form when the key is missing or the free quota is exhausted.
 
+## Telegram consultation assistant
+
+The production bot uses the existing `MYM_TELEGRAM_BOT_TOKEN` and private `MYM_TELEGRAM_CHAT_ID` already used for request notifications. It shares the website's consultation model, prompt and quota. Private Telegram chats can use `/start` for instructions, `/human <question>` for direct referral and `/reset` to clear the context. The assistant can use the previous two answered exchanges for up to one day. Its temporary webhook records prevent repeated processing of updates. Expired records are cleaned when new updates arrive.
+
+A question needing human review goes to the configured private Telegram chat. Reply to the bot's specific referral message to deliver your text in the original customer's chat. The sender and original bot message are checked before relaying.
+
+Apply the Telegram consultation migration before deploying. Add a separate random 64-character lowercase hex `MYM_TELEGRAM_WEBHOOK_SECRET` as a sensitive Production variable. Register the webhook at `https://www.mym.name/api/telegram-consult/` after deploy. The operator request is a POST with a Bearer token equal to the hex HMAC-SHA256 of `mym-telegram-webhook-setup-v1` keyed by the configured webhook secret. The operator request confirms the bot username and a private recipient before registering. It reports a conflict when the bot already has another webhook.
+
 ## Client and admin operations
 
 - Clients start requests, read their own history and send follow-up messages. Closing a request stops further replies until the administrator reopens it.
