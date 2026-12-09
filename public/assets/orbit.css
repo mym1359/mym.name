@@ -107,6 +107,10 @@
 }
 .orbit-node {
   position: absolute;
+  left: var(--node-x);
+  top: var(--node-y);
+  width: max-content;
+  max-width: calc(100% - 4px);
   z-index: 1;
   display: flex;
   align-items: center;
@@ -128,37 +132,38 @@
 .orbit-node i {
   width: 8px;
   height: 8px;
-  background: #77f0d6;
-  border: 1px solid #c1fff3;
+  flex: none;
+  background: rgb(var(--node-color));
+  border: 1px solid #fffc;
   border-radius: 50%;
   box-shadow:
-    0 0 0 4px #4ae8c51e,
-    0 0 10px #58d1c7;
+    0 0 0 4px rgba(var(--node-color), 0.15),
+    0 0 12px rgb(var(--node-color));
 }
-.orbit-node-0 {
-  left: 22%;
-  top: 24%;
+.orbit-node[data-node="darj"] {
+  --node-x: 18%;
+  --node-y: 24%;
+  --node-color: 86, 216, 204;
 }
-.orbit-node-1 {
-  left: 62%;
-  top: 31%;
+.orbit-node[data-node="sepam"] {
+  --node-x: 66%;
+  --node-y: 31%;
+  --node-color: 249, 164, 92;
 }
-.orbit-node-2 {
-  left: 57%;
-  top: 72%;
+.orbit-node[data-node="iran-archive"] {
+  --node-x: 10%;
+  --node-y: 49%;
+  --node-color: 197, 164, 248;
 }
-.orbit-node-1 i {
-  background: #ffad68;
-  box-shadow:
-    0 0 0 4px #f89d4325,
-    0 0 12px #f99b57;
-  border-color: #ffe0bb;
+.orbit-node[data-node="family-loan-fund"] {
+  --node-x: 20%;
+  --node-y: 77%;
+  --node-color: 167, 222, 142;
 }
-.orbit-node-2 i {
-  background: #a4d7ff;
-  box-shadow:
-    0 0 0 4px #78beff24,
-    0 0 12px #78bdf8;
+.orbit-node[data-node="initiative"] {
+  --node-x: 48%;
+  --node-y: 62%;
+  --node-color: 124, 191, 232;
 }
 .orbit-node:hover span,
 .orbit-node[aria-expanded="true"] span {

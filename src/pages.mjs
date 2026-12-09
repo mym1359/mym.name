@@ -121,7 +121,7 @@ export function render(lang, route, base, live, preview = false) {
     return `<section class="services"><div class="wrap section"><div class="lead"><h2>${c.visionTitle}</h2><p>${c.vision}</p></div><h2 class="values-title">${c.valuesTitle}</h2><div class="values-grid">${c.values.map(([title, description]) => `<article><h3>${title}</h3><p>${description}</p></article>`).join("")}</div></div></section>`;
   }
   const metrics = `<div class="metric-band"><div class="wrap metrics">${c.metrics.map(([value, label, destination]) => `<div><strong>${value}</strong><span>${destination ? `<a href="${url(destination)}#projects">${label}</a>` : label}</span></div>`).join("")}</div></div>`;
-  const hero = route === "" ? orbitSection({lang,c,eye,btn,url}) : "";
+  const hero = route === "" ? orbitSection({lang,c,eye,btn,url,projectLabel}) : "";
   const resourceLinks = (links) =>
     `<ul class="project-resources">${links.map((link) => `<li><a href="${esc(link.url)}">${esc(link[lang])}</a></li>`).join("")}</ul>`;
   function initiativeProject() {

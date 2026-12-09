@@ -1,8 +1,21 @@
-import { projects as portfolioProjects } from "./content.mjs";
+import { projects } from "./content.mjs";
 
-const projects = portfolioProjects.filter((project) => project.type !== "applied");
+const layout = {
+  darj: { anchor: [-0.78, -0.56, 0.11] },
+  sepam: { anchor: [0.74, -0.39, 0.2] },
+  "iran-archive": {
+    anchor: [-0.86, 0.02, -0.12],
+    label: { fa: "گنجینهٔ ایران", en: "Iran archive" },
+  },
+  "family-loan-fund": {
+    anchor: [-0.56, 0.64, 0.15],
+    label: { fa: "قرض‌الحسنهٔ خانوادگی", en: "Family loan fund" },
+  },
+  initiative: { anchor: [0.52, 0.23, 0.03] },
+};
+const orbitProjects = projects.filter((project) => Object.hasOwn(layout, project.id));
 
-export function orbitSection({ lang, c, eye, btn, url }) {
+export function orbitSection({ lang, c, eye, btn, url, projectLabel }) {
   const fa = lang === "fa",
     labels = fa
       ? {
@@ -42,8 +55,11 @@ export function orbitSection({ lang, c, eye, btn, url }) {
       <img class="orbit-fallback" src="/art/hero.webp" width="1200" height="800" alt="">
       <canvas class="orbit-canvas" tabindex="0" aria-label="${labels.scene}"></canvas>
       <div class="orbit-eyeline" lang="${lang}" dir="${fa ? "rtl" : "ltr"}"><i aria-hidden="true"></i>${labels.field}</div>
-      ${projects.map((p, i) => `<a data-node="${i}" class="orbit-node orbit-node-${i}" href="${url("work/" + p.id)}" aria-controls="orbit-card-${i}"><i aria-hidden="true"></i><span>${p[lang].name}</span></a>`).join("")}
-      ${projects.map((p, i) => `<article class="orbit-card" id="orbit-card-${i}" hidden dir="${fa ? "rtl" : "ltr"}"><div class="orbit-card-head"><span>${p.type === "bank" ? c.bank : c.rd}</span><button type="button" data-orbit-close aria-label="${labels.close}">×</button></div><h2>${p[lang].name}</h2><p>${p[lang].summary}</p><a href="${url("work/" + p.id)}">${c.projectLink}</a></article>`).join("")}
+      ${orbitProjects.map((p) => {
+        const { anchor, label } = layout[p.id];
+        return `<a data-node="${p.id}" data-anchor="${anchor.join(",")}" class="orbit-node" href="${url("work/" + p.id)}" aria-controls="orbit-card-${p.id}"><i aria-hidden="true"></i><span>${label?.[lang] || p[lang].name}</span></a>`;
+      }).join("")}
+      ${orbitProjects.map((p) => `<article class="orbit-card" id="orbit-card-${p.id}" hidden dir="${fa ? "rtl" : "ltr"}"><div class="orbit-card-head"><span>${projectLabel(p.type)}</span><button type="button" data-orbit-close aria-label="${labels.close}">×</button></div><h2>${p[lang].name}</h2><p>${p[lang].summary}</p><a href="${url("work/" + p.id)}">${c.projectLink}</a></article>`).join("")}
     </div>
     <div class="orbit-foot"><p>${labels.hint}</p><div class="orbit-controls" hidden role="group" aria-label="${labels.control}">
        <button type="button" data-orbit-action="out" aria-label="${labels.zoomOut}">−</button><button type="button" data-orbit-action="in" aria-label="${labels.zoomIn}">+</button>

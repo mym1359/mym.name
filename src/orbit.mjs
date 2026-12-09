@@ -62,11 +62,11 @@ function activate() {
   const motionButton = controls.querySelector('[data-orbit-action="motion"]');
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const palette = ["86,216,204", "249,164,92", "124,191,232"];
-  const anchors = [
-    [-0.78, -0.56, 0.11],
-    [0.74, -0.39, 0.2],
-    [0.52, 0.23, 0.03],
-  ];
+  const markers = nodes.map((node) => ({
+    node,
+    anchor: node.dataset.anchor.split(",").map(Number),
+    color: getComputedStyle(node).getPropertyValue("--node-color").trim(),
+  }));
   let seed = 8473;
   const random = () =>
     (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
@@ -78,7 +78,7 @@ function activate() {
     random() * 0.5 + 0.12,
   ]);
   const bundles = [];
-  function add(end, group, featured = false) {
+  function add(end, group, color, featured = false) {
     const phi = random() * Math.PI * 2,
       curvature = 0.18 + 0.2 * random(),
       wobble = 0.04 + 0.07 * random();
@@ -102,7 +102,7 @@ function activate() {
     }
     bundles.push({
       strands,
-      group,
+      color,
       featured,
       offset: random(),
       bright: 0.55 + random() * 0.45,
@@ -113,16 +113,18 @@ function activate() {
       depth = random() * 1.75 - 0.87,
       radius = 0.3 + Math.pow(random(), 0.6) * 0.76;
     const spread = Math.sqrt(1 - depth * depth);
+    const group = Math.cos(azimuth) > 0.3 ? (i % 4 ? 1 : 0) : i % 3 ? 0 : 2;
     add(
       [
         Math.cos(azimuth) * spread * radius,
         Math.sin(azimuth) * spread * radius * 0.92,
         depth * radius,
       ],
-      Math.cos(azimuth) > 0.3 ? (i % 4 ? 1 : 0) : i % 3 ? 0 : 2,
+      group,
+      palette[group],
     );
   }
-  anchors.forEach((point, index) => add(point, index, true));
+  markers.forEach(({ anchor, color }, index) => add(anchor, index, color, true));
   const dust = Array.from({ length: 225 }, () => {
     let a = random() * Math.PI * 2,
       r = Math.pow(random(), 1.7) * 0.24,
@@ -199,7 +201,7 @@ function activate() {
     }
     queue();
   }
-  // Rotation is shared by the field, the central nucleus and the three HTML links.
+  // Rotation is shared by the field, the central nucleus and the project links.
   function projection() {
     const cy = Math.cos(yaw),
       sy = Math.sin(yaw),
@@ -264,7 +266,7 @@ function activate() {
       dot(x, y, 1.8, "#fff6df");
     });
     for (const bundle of bundles) {
-      const color = palette[bundle.group];
+      const { color } = bundle;
       const z = project(bundle.strands[0][29], false)[2];
       const opacity =
         (bundle.featured ? 0.64 : 0.33) * bundle.bright * (0.78 + z * 0.22);
@@ -311,19 +313,20 @@ function activate() {
     dot(cx, cy, 2, "#fff3d2");
     ctx.globalCompositeOperation = "source-over";
     const occupied = [];
-    nodes.forEach((node, i) => {
-      const [x, y] = project(anchors[i], false);
-      const left = clamp(x - 11, 2, Math.max(2, width - node.offsetWidth - 2)),
-        h = node.offsetHeight;
-      let top = clamp(y - h * 0.5, 6, height - h - 5);
-      for (const prev of occupied)
-        if (
-          Math.abs(top - prev.top) < h + 3 &&
-          left < prev.right &&
-          left + node.offsetWidth > prev.left
-        )
-          top = clamp(prev.top + h + 4, 5, height - h - 4);
-      occupied.push({ left, top, right: left + node.offsetWidth });
+    markers.forEach(({ node, anchor }) => {
+      const [x, y] = project(anchor, false);
+      const w = node.offsetWidth, h = node.offsetHeight;
+      const left = clamp(x - 11, 2, Math.max(2, width - w - 2));
+      const right = left + w;
+      const maxTop = Math.max(6, height - h - 5);
+      const desiredTop = clamp(y - h * 0.5, 6, maxTop);
+      const neighbors = occupied.filter((box) => left < box.right + 4 && right + 4 > box.left);
+      // The closest available gap may be above or below another label.
+      const top = [desiredTop, ...neighbors.flatMap((box) => [box.top - h - 4, box.bottom + 4])]
+        .sort((a, b) => Math.abs(a - desiredTop) - Math.abs(b - desiredTop))
+        .find((t) => t >= 6 && t <= maxTop &&
+          neighbors.every((box) => t + h + 4 <= box.top || t >= box.bottom + 4)) ?? desiredTop;
+      occupied.push({ left, top, right, bottom: top + h });
       node.style.left = left + "px";
       node.style.top = top + "px";
     });
