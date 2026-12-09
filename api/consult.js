@@ -92,17 +92,22 @@ async function reserve(req) {
   if (!r.ok) throw Error("quota unavailable");
   return (await r.json()) === true;
 }
+const productionHosts = new Set(["mym.name", "www.mym.name", "mym-studio.vercel.app"]);
+
+function trustedConsultationOrigin({ origin, host }) {
+  if (!URL.canParse(process.env.SITE_URL)) return false;
+  const canonical = new URL(process.env.SITE_URL);
+  if (host === canonical.host && origin === canonical.origin) return true;
+  return productionHosts.has(host) && origin === `https://${host}`;
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).end();
   }
-  if (
-    !process.env.SITE_URL ||
-    req.headers.origin !== new URL(process.env.SITE_URL).origin
-  )
-    return res.status(403).end();
+  if (!trustedConsultationOrigin(req.headers)) return res.status(403).end();
   if (!req.headers["content-type"]?.startsWith("application/json"))
     return res.status(415).end();
   if (!validInput(req.body)) return res.status(400).end();

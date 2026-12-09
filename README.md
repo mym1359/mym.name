@@ -43,7 +43,7 @@ The designated owner signs in at `/admin/` using the verified address. No admini
 
 ## Consultation assistant
 
-The server calls Groq directly using `openai/gpt-oss-120b`. Create a key in a Groq Free organization and save it as the sensitive **Production** environment variable `GROQ_API_KEY` in Vercel. Redeploy after changing the key. The site uses a labeled local guide and the existing private referral form when the key is missing or the free quota is exhausted.
+The assistant accepts same-origin requests on the configured `SITE_URL` and the production MYM domains. The server calls Groq directly using `openai/gpt-oss-120b`. Create a key in a Groq Free organization and save it as the sensitive **Production** environment variable `GROQ_API_KEY` in Vercel. Redeploy after changing the key. The site uses a labeled local guide and the existing private referral form when the key is missing or the free quota is exhausted.
 
 ## Client and admin operations
 

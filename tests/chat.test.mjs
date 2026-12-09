@@ -147,7 +147,7 @@ test("model receives context and returns a brief tailored reply via the handler"
   await handler(
     {
       method: "POST",
-      headers: { origin: config.SITE_URL, "content-type": "application/json" },
+      headers: { origin: config.SITE_URL, host: "studio.example", "content-type": "application/json" },
       body: { question: "Typing them into orders.", lang: "en", history },
     },
     res,
@@ -155,11 +155,31 @@ test("model receives context and returns a brief tailored reply via the handler"
   assert.equal(res.code, 200);
   assert.equal(modelCalls, 1);
   assert.equal(res.body.kind, "answer");
+  for (const [origin, host, expected] of [
+    ["https://www.mym.name", "www.mym.name", 200],
+    ["https://mym.name", "mym.name", 200],
+    ["https://mym-studio.vercel.app", "mym-studio.vercel.app", 200],
+    ["https://www.mym.name", "mym-studio.vercel.app", 403],
+    ["https://www.mym.name.other.example", "www.mym.name", 403],
+    ["http://www.mym.name", "www.mym.name", 403],
+    [undefined, "www.mym.name", 403],
+  ]) {
+    await handler(
+      {
+        method: "POST",
+        headers: { origin, host, "content-type": "application/json" },
+        body: { question: "Typing them into orders.", lang: "en", history },
+      },
+      res,
+    );
+    assert.equal(res.code, expected, origin);
+  }
+  assert.equal(modelCalls, 4);
   delete process.env.GROQ_API_KEY;
   await handler(
     {
       method: "POST",
-      headers: { origin: config.SITE_URL, "content-type": "application/json" },
+      headers: { origin: config.SITE_URL, host: "studio.example", "content-type": "application/json" },
       body: {
         lang: "en",
         question: "How can I evaluate a pilot?",
@@ -169,5 +189,5 @@ test("model receives context and returns a brief tailored reply via the handler"
     res,
   );
   assert.equal(res.code, 503);
-  assert.equal(modelCalls, 1);
+  assert.equal(modelCalls, 4);
 });
