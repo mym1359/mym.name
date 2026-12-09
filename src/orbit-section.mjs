@@ -1,4 +1,6 @@
-import { projects } from "./content.mjs";
+import { projects as portfolioProjects } from "./content.mjs";
+
+const projects = portfolioProjects.filter((project) => project.type !== "applied");
 
 export function orbitSection({ lang, c, eye, btn, url }) {
   const fa = lang === "fa",

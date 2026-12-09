@@ -23,13 +23,13 @@
   font-display: swap;
 }
 :root {
-  --navy: #0b3c5d;
+  --navy: #0f3d63;
   --deep: #091e2c;
-  --ink: #0e1f2b;
+  --ink: #10212e;
   --muted: #506572;
-  --paper: #f4f8fb;
-  --teal: #1ca7a6;
-  --orange: #ff8a3d;
+  --paper: #f6f9fc;
+  --teal: #2b8fa8;
+  --orange: #f5a623;
   --line: #cedce2;
   --type: Poppins, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -336,10 +336,10 @@ p,
 }
 .primary {
   background: var(--orange);
-  color: #182431;
+  color: var(--ink);
 }
 .primary:hover {
-  background: #ffa062;
+  background: #ffc366;
 }
 .ghost {
   border-color: #506774;
@@ -524,6 +524,10 @@ p,
   color: #b8cbd4;
   font: 500 0.85rem/1.4 var(--mono);
 }
+.metrics a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .section-top {
   display: flex;
   justify-content: space-between;
@@ -674,6 +678,21 @@ p,
   font-size: 0.82rem;
   color: var(--navy);
 }
+.values-title {
+  margin-block: 44px 22px;
+}
+.values-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 18px;
+}
+.values-grid article {
+  border-block-start: 2px solid var(--teal);
+  padding-block-start: 16px;
+}
+.values-grid p {
+  margin-block-start: 8px;
+}
 .about,
 .detail-split {
   display: grid;
@@ -748,6 +767,7 @@ footer {
 }
 .foot-inner nav {
   gap: 21px;
+  flex-wrap: wrap;
   margin-inline-start: auto;
   font-size: 0.84rem;
 }

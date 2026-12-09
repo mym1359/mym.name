@@ -1,5 +1,5 @@
 import {orbitSection} from "./orbit-section.mjs";
-import { copy, name, projects, pathFor } from "./content.mjs";
+import { copy, name, profiles, projects, pathFor } from "./content.mjs";
 import { initiativeRoute, mortgageProject, mortgageProjectRoute, projectResources, relatedRepositories } from "./mortgage-project.mjs";
 import { installmentDemoUrl, installmentProject, installmentProjectRoute } from "./installment-project.mjs";
 
@@ -26,7 +26,9 @@ const glyphs = {
   workflow:
     '<rect x="2" y="3" width="7" height="6" rx="1.5"/><rect x="15" y="15" width="7" height="6" rx="1.5"/><path d="M5.5 9v8h9.5M9 6h9.5v9"/>',
   assistant:
-    '<path d="M20 15a3 3 0 0 1-3 3H9l-5 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/><path d="M7 8h8M7 12h5"/>',
+    '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V3m-2 12h4"/><circle cx="9" cy="11" r=".7"/><circle cx="15" cy="11" r=".7"/>',
+  web: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 13h4M7 16h10"/>',
+  crm: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18m-9 0v11m4-7h2m-2 3h2"/><circle cx="7.5" cy="13" r="1.2"/><path d="M5.5 17a2 2 0 0 1 4 0"/>',
   analytics: '<path d="M3 20h18M6 16v-5M12 16V6M18 16V3"/>',
   book: '<path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1zm0 0v14"/>',
   focus:
@@ -51,6 +53,7 @@ export function render(lang, route, base, live, preview = false) {
     url = (r = "") => pathFor(lang, r),
     other = lang === "fa" ? "en" : "fa",
     fa = lang === "fa";
+  const projectLabel = (type) => type === "research" ? c.rd : c[type];
   const project = projects.find((p) => "work/" + p.id === route),
     installment = route === installmentProjectRoute,
     article = installment ? installmentProject[lang] : route === mortgageProjectRoute ? mortgageProject[lang] : null,
@@ -97,10 +100,10 @@ export function render(lang, route, base, live, preview = false) {
   const chat = route !== "admin" && route !== "404";
   const chatLabel = fa ? "مشاور هوش مصنوعی" : "AI consultation";
   const chatPanel = chat ? `<button type="button" id="open-chat" aria-haspopup="dialog" aria-controls="consult-chat">${icon("chat")}${chatLabel}</button><dialog id="consult-chat" aria-labelledby="chat-heading"><div class="chat-head"><h2 id="chat-heading">${chatLabel}</h2><button type="button" class="chat-close" aria-label="${fa ? "بستن" : "Close"}">×</button></div><div class="chat-history" role="log" aria-live="polite" aria-label="${fa ? "گفت‌وگو" : "Conversation"}"><p class="chat-bubble assistant">${fa ? "کدام کار در کسب‌وکارتان وقت زیادی می‌گیرد؟ سؤال را با دستیار هوش مصنوعی مطرح کنید. برای بررسی تخصصی می‌توانید آن را برای مشاور بفرستید." : "Which task takes the most time in your business? Ask the AI assistant. You can send questions that need a closer look to the consultant."}</p></div><div class="chat-prompts"></div><form class="chat-form"><label for="chat-question">${fa ? "سؤال شما · بدون اطلاعات محرمانه" : "Your question · omit confidential details"}</label><textarea id="chat-question" dir="auto" rows="2" maxlength="1000" required></textarea><button>${fa ? "ارسال سؤال" : "Ask question"}</button></form></dialog>` : "";
-  const footer = `<footer><div class="wrap foot-inner">${wordmark}<p>${c.credit}</p><nav><a href="https://github.com/mym1359" rel="me">${c.github}</a><a href="${url("privacy")}">${c.privacy}</a><a href="${url("admin")}">${c.admin}</a></nav></div></footer>`;
+  const footer = `<footer><div class="wrap foot-inner">${wordmark}<p>${c.credit}</p><nav><a href="${profiles.github}" rel="me">${c.github}</a><a href="${profiles.linkedin}" rel="me">${c.linkedin}</a><a href="${profiles.instagram}" rel="me">${c.instagram}</a><a href="mailto:${profiles.email}">${c.email}</a><a href="${url("privacy")}">${c.privacy}</a><a href="${url("admin")}">${c.admin}</a></nav></div></footer>`;
   function work(index = false) {
-    return `<section class="work-section wrap section" id="projects">${eye(c.workEye)}<div class="section-top"><div><${index ? "h1" : "h2"}>${c.workTitle}</${index ? "h1" : "h2"}><p>${c.workLead}</p></div><div class="filters" role="group" aria-label="${fa ? "فیلتر پروژه‌ها" : "Filter projects"}">${["all", "bank", "research"].map((v, i) => `<button type="button" data-filter="${v}" aria-pressed="${i === 0}">${c.filters[i]}</button>`).join("")}</div></div>
-  <div class="project-grid">${projects.map((p) => `<article class="project-card" data-kind="${p.type}"><a href="${url("work/" + p.id)}"><div class="project-art"><img width="750" height="422" loading="lazy" src="/art/${p.id}.webp" alt=""><span>${p.type === "bank" ? c.bank : c.rd}</span></div><div class="card-copy"><p class="card-type">${p[lang].tags.join(" / ")}</p><h3>${p[lang].name}</h3><h4>${p[lang].subtitle}</h4><p>${p[lang].summary}</p><span class="read-link">${c.projectLink}</span></div></a></article>`).join("")}</div></section>`;
+    return `<section class="work-section wrap section" id="projects">${eye(c.workEye)}<div class="section-top"><div><${index ? "h1" : "h2"}>${c.workTitle}</${index ? "h1" : "h2"}><p>${c.workLead}</p></div><div class="filters" role="group" aria-label="${fa ? "فیلتر پروژه‌ها" : "Filter projects"}">${Object.entries(c.filters).map(([kind, label]) => `<button type="button" data-filter="${kind}" aria-pressed="${kind === "all"}">${label}</button>`).join("")}</div></div>
+  <div class="project-grid">${projects.map((p) => `<article class="project-card" data-kind="${p.type}"><a href="${url("work/" + p.id)}"><div class="project-art"><img width="750" height="422" loading="lazy" src="/art/${p.id}.webp" alt=""><span>${projectLabel(p.type)}</span></div><div class="card-copy"><p class="card-type">${p[lang].tags.join(" / ")}</p><h3>${p[lang].name}</h3><h4>${p[lang].subtitle}</h4><p>${p[lang].summary}</p><span class="read-link">${c.projectLink}</span></div></a></article>`).join("")}</div></section>`;
   }
   function services(index = false) {
     return `<section class="services"><div class="wrap section">${eye(c.expertEye)}<${index ? "h1" : "h2"}>${c.expertTitle}</${index ? "h1" : "h2"}><p class="lead">${c.expertLead}</p><div class="service-grid">${c.services.map((s) => `<article>${icon(s[0])}<h3>${s[1]}</h3><p>${s[2]}</p><div class="service-result"><strong>${c.deliverable}</strong><p>${s[3]}</p></div></article>`).join("")}</div></div></section>`;
@@ -114,7 +117,10 @@ export function render(lang, route, base, live, preview = false) {
       .map((x) => `<div>${icon(x[0])}<dt>${x[2]}</dt><dd>${x[1]}</dd></div>`)
       .join("")}</dl></section>`;
   }
-  const metrics = `<div class="metric-band"><div class="wrap metrics">${c.metrics.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join("")}</div></div>`;
+  function brandValues() {
+    return `<section class="services"><div class="wrap section"><div class="lead"><h2>${c.visionTitle}</h2><p>${c.vision}</p></div><h2 class="values-title">${c.valuesTitle}</h2><div class="values-grid">${c.values.map(([title, description]) => `<article><h3>${title}</h3><p>${description}</p></article>`).join("")}</div></div></section>`;
+  }
+  const metrics = `<div class="metric-band"><div class="wrap metrics">${c.metrics.map(([value, label, destination]) => `<div><strong>${value}</strong><span>${destination ? `<a href="${url(destination)}#projects">${label}</a>` : label}</span></div>`).join("")}</div></div>`;
   const hero = route === "" ? orbitSection({lang,c,eye,btn,url}) : "";
   const resourceLinks = (links) =>
     `<ul class="project-resources">${links.map((link) => `<li><a href="${esc(link.url)}">${esc(link[lang])}</a></li>`).join("")}</ul>`;
@@ -138,7 +144,7 @@ export function render(lang, route, base, live, preview = false) {
   }
   function detail() {
     const p = project[lang];
-    return `<section class="detail-hero"><div class="wrap section"><a class="crumb" href="${url("work")}">${c.back}</a><div class="detail-split"><div>${eye(project.type === "bank" ? c.bank : c.rd)}<h1>${p.name}</h1><h2>${p.subtitle}</h2><p>${p.summary}</p></div><img width="750" height="422" src="/art/${project.id}.webp" alt=""></div></div></section>${route === initiativeRoute ? initiativeProject() + installmentFeature() : ""}<section class="wrap prose section">${p.parts.map((s, i) => `<h2>${[c.context, c.concept, c.stage][i]}</h2><p>${s}</p>`).join("")}</section>${contact}`;
+    return `<section class="detail-hero"><div class="wrap section"><a class="crumb" href="${url("work")}">${c.back}</a><div class="detail-split"><div>${eye(projectLabel(project.type))}<h1>${p.name}</h1><h2>${p.subtitle}</h2><p>${p.summary}</p></div><img width="750" height="422" src="/art/${project.id}.webp" alt=""></div></div></section>${route === initiativeRoute ? initiativeProject() + installmentFeature() : ""}<section class="wrap prose section">${p.parts.map((s, i) => `<h2>${[c.context, c.concept, c.stage][i]}</h2><p>${s}</p>`).join("")}</section>${contact}`;
   }
   function sign() {
     const admin = route === "admin";
@@ -151,7 +157,7 @@ export function render(lang, route, base, live, preview = false) {
   else if (article) body = projectArticle();
   else if (route === "work") body = work(true) + installmentFeature() + contact;
   else if (route === "expertise") body = services(true) + contact;
-  else if (route === "about") body = about(true) + metrics + contact;
+  else if (route === "about") body = about(true) + metrics + brandValues() + contact;
   else if (secure) body = sign();
   else if (route === "privacy")
     body = `<section class="wrap prose section"><h1>${c.privacyTitle}</h1>${c.privacyText.map((p) => `<p>${p}</p>`).join("")}</section>`;
@@ -170,7 +176,7 @@ export function render(lang, route, base, live, preview = false) {
       "@type": "ProfilePage", inLanguage: lang, url: canonical,
       mainEntity: {
         "@type": "Person", "@id": personId, name: name[lang], alternateName: "MYM",
-        url: base + url("about"), sameAs: ["https://github.com/mym1359"],
+        url: base + url("about"), sameAs: [profiles.github, profiles.linkedin, profiles.instagram],
         alumniOf: { "@type": "CollegeOrUniversity", name: c.university },
         knowsAbout: fa ? ["آمار", "بانکداری", "هوش مصنوعی"] : ["Statistics", "Banking", "Applied artificial intelligence"],
       },
@@ -196,8 +202,8 @@ export function render(lang, route, base, live, preview = false) {
       author: { "@type": "Person", "@id": personId, name: name[lang] },
     });
   }
-  // Count the article under the existing initiative analytics page.
-  const visitRoute = article ? initiativeRoute : route;
+  // Use the existing analytics categories for articles and applied project details.
+  const visitRoute = article ? initiativeRoute : project?.type === "applied" ? "work" : route;
   const schema = graph.length
     ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>`
     : "";

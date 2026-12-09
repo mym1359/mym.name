@@ -44,11 +44,11 @@
   color: #b9cad4;
 }
 .observatory h1 {
-  font-size: clamp(3.65rem, 5.4vw, 5.7rem);
-  line-height: 1.04;
+  font-size: clamp(2.5rem, 4.1vw, 4.2rem);
+  line-height: 1.14;
 }
 .observatory h1 em {
-  color: #ffa567;
+  color: var(--orange);
   background: none;
 }
 .orbit-stage {
@@ -287,7 +287,7 @@ html[lang="fa"] .orbit-eyeline {
     padding: 20px 0 4px;
   }
   .observatory h1 {
-    font-size: clamp(3.4rem, 10.5vw, 4.8rem);
+    font-size: clamp(2.35rem, 7.2vw, 3.8rem);
   }
   .observatory .hero-intro {
     max-width: 580px;
