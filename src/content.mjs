@@ -62,6 +62,18 @@ export const copy = {
       "Tell me what your business needs to improve. We’ll agree on what success looks like, build the right solution and check it against that goal.",
     services: [
       [
+        "workflow",
+        "AI opportunity mapping",
+        "Map the team’s recurring work, estimate the cost of the bottlenecks and choose a practical first project.",
+        "A prioritised use case and a pilot brief.",
+      ],
+      [
+        "analytics",
+        "Data analysis and statistical evaluation",
+        "Review sales and operating data, set a baseline and measure how a new workflow changes time, cost or quality.",
+        "A baseline, a measurement plan and a report your team can use.",
+      ],
+      [
         "web",
         "Website design and development",
         "Build a mobile-friendly site that introduces your business and makes it easy for customers to enquire, book or place an order.",
@@ -84,18 +96,6 @@ export const copy = {
         "Integrated CMS and CRM",
         "Plan website and social content, organise customer records and track sales enquiries in one workflow. Set roles, follow-up reminders and reporting around your team’s needs.",
         "A connected content and customer management system, with a publishing workflow and sales dashboard.",
-      ],
-      [
-        "workflow",
-        "AI opportunity mapping",
-        "Map the team’s recurring work, estimate the cost of the bottlenecks and choose a practical first project.",
-        "A prioritised use case and a pilot brief.",
-      ],
-      [
-        "analytics",
-        "Data analysis and statistical evaluation",
-        "Review sales and operating data, set a baseline and measure how a new workflow changes time, cost or quality.",
-        "A baseline, a measurement plan and a report your team can use.",
       ],
     ],
     deliverable: "What you take away",
@@ -210,6 +210,18 @@ export const copy = {
       "بگویید کدام بخش کسب‌وکارتان را می‌خواهید بهتر کنید. با هم هدف را مشخص می‌کنیم، راهکار را می‌سازیم و نتیجه را می‌سنجیم.",
     services: [
       [
+        "workflow",
+        "شناسایی فرصت‌های هوش مصنوعی",
+        "فرایندهای تکراری تیم را بررسی می‌کنیم، هزینه و زمان آن‌ها را می‌سنجیم و یک کاربرد مناسب برای شروع انتخاب می‌کنیم.",
+        "اولویت‌بندی کاربردها و شرح یک طرح آزمایشی.",
+      ],
+      [
+        "analytics",
+        "تحلیل داده و ارزیابی آماری",
+        "داده‌های فروش و عملیات را بررسی می‌کنم. برای سنجش اثر راهکار، وضعیت فعلی را ثبت می‌کنیم و زمان، هزینه یا کیفیت را دوباره اندازه می‌گیریم.",
+        "مبنای مقایسه، برنامهٔ سنجش و گزارش قابل استفاده برای تیم.",
+      ],
+      [
         "web",
         "طراحی و ساخت وب‌سایت",
         "وب‌سایتی سازگار با موبایل می‌سازم تا مشتری خدمات شما را پیدا کند و راحت‌تر درخواست مشاوره، رزرو یا سفارش ثبت کند.",
@@ -232,18 +244,6 @@ export const copy = {
         "سامانهٔ جامع مدیریت محتوا و CRM",
         "محتوای سایت و شبکه‌های اجتماعی را برنامه‌ریزی کنید و اطلاعات مشتری و پیگیری فروش را از یک پنل مدیریت کنید. دسترسی تیم و یادآوری‌ها را متناسب با فرایند شما تنظیم می‌کنم.",
         "پنل یکپارچهٔ انتشار محتوا و مدیریت ارتباط با مشتری، همراه با گزارش فروش.",
-      ],
-      [
-        "workflow",
-        "شناسایی فرصت‌های هوش مصنوعی",
-        "فرایندهای تکراری تیم را بررسی می‌کنیم، هزینه و زمان آن‌ها را می‌سنجیم و یک کاربرد مناسب برای شروع انتخاب می‌کنیم.",
-        "اولویت‌بندی کاربردها و شرح یک طرح آزمایشی.",
-      ],
-      [
-        "analytics",
-        "تحلیل داده و ارزیابی آماری",
-        "داده‌های فروش و عملیات را بررسی می‌کنم. برای سنجش اثر راهکار، وضعیت فعلی را ثبت می‌کنیم و زمان، هزینه یا کیفیت را دوباره اندازه می‌گیریم.",
-        "مبنای مقایسه، برنامهٔ سنجش و گزارش قابل استفاده برای تیم.",
       ],
     ],
     deliverable: "خروجی همکاری",
