@@ -5,6 +5,7 @@ const fa = lang === "fa";
 const panel = document.querySelector("#consult-chat");
 const opener = document.querySelector("#open-chat");
 const closeButton = panel.querySelector(".chat-close");
+const content = panel.querySelector(".chat-content");
 const log = panel.querySelector('[role="log"]');
 const field = panel.querySelector("textarea");
 const suggestions = panel.querySelector(".chat-prompts");
@@ -29,7 +30,7 @@ function bubble(text, from) {
   el.dir = "auto";
   el.textContent = text;
   log.append(el);
-  log.scrollTop = log.scrollHeight;
+  content.scrollTop = content.scrollHeight;
 }
 async function submit(question) {
   if (pending || !question.trim()) return;
@@ -124,8 +125,8 @@ async function submit(question) {
     };
     log.append(button);
   }
-  log.scrollTop = log.scrollHeight;
-  field.focus();
+  content.scrollTop = content.scrollHeight;
+  field.focus({ preventScroll: true });
 }
 for (const q of ask) {
   const button = document.createElement("button");
@@ -154,6 +155,7 @@ export function openChat() {
   }
   panel.hidden = false;
   opener.setAttribute("aria-expanded", "true");
+  if (pending || history.length) content.scrollTop = content.scrollHeight;
   const firstControl = matchMedia("(pointer: coarse)").matches ? closeButton : field;
   firstControl.focus({ preventScroll: true });
 }
