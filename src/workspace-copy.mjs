@@ -87,6 +87,7 @@ export const ui = {
     trendDetail: "View daily counts",
     select: "Select",
     dashboardLink: "Open admin dashboard",
+    crmLink: "Open client CRM",
     dataHint: "Daily counts include repeat page views.",
   },
   fa: {
@@ -177,6 +178,7 @@ export const ui = {
     trendDetail: "مشاهده آمار روزانه",
     select: "انتخاب",
     dashboardLink: "ورود به داشبورد مدیر",
+    crmLink: "ورود به مدیریت مشتریان",
     dataHint: "بازدیدهای تکراری نیز در شمارش روزانه لحاظ می‌شوند.",
   },
 };
