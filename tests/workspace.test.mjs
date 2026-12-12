@@ -356,7 +356,7 @@ test("Static pages provide per-language links, indexable content and private rou
         ),
       );
       assert.equal((html.match(/<h1[ >]/g) || []).length, 1);
-      const isPublic = !["portal", "admin"].includes(route);
+      const isPublic = !["portal", "admin", "auth/confirm"].includes(route);
       assert.equal(html.includes('hreflang="x-default"'), isPublic);
       assert.equal(html.includes('rel="canonical"'), isPublic);
       assert.match(render(lang, route, "https://example.test", false, true), /noindex,nofollow/);
@@ -372,7 +372,7 @@ test("Static pages provide per-language links, indexable content and private rou
       }
       assert.equal(
         html.includes("noindex,nofollow"),
-        ["portal", "admin"].includes(route),
+        !isPublic,
       );
     }
 });

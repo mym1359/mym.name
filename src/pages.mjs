@@ -13,6 +13,7 @@ export const routes = [
   "about",
   "portal",
   "admin",
+  "auth/confirm",
   "privacy",
 ];
 const glyphs = {
@@ -69,7 +70,8 @@ export function render(lang, route, base, live, preview = false) {
     article = installment ? installmentProject[lang] : route === mortgageProjectRoute ? mortgageProject[lang] : null,
     articleArt = installment ? "initiative" : "mortgage-review",
     initiative = projects.find((p) => p.id === "initiative")[lang],
-    secure = ["portal", "admin"].includes(route);
+    confirmEmail = route === "auth/confirm",
+    secure = ["portal", "admin"].includes(route) || confirmEmail;
   const pageTitle = installment && !fa ? "Small-Dollar Loan Repayment Review" : article?.title || (project
     ? project[lang].seoTitle || project[lang].name + " · " + project[lang].subtitle
     : route === "404"
@@ -80,6 +82,7 @@ export function render(lang, route, base, live, preview = false) {
           about: c.seo.aboutTitle,
           portal: c.signTitle,
           admin: c.dashboardTitle,
+          "auth/confirm": fa ? "تأیید ورود با ایمیل" : "Confirm email sign-in",
           privacy: c.privacyTitle,
         }[route] || c.seo.homeTitle);
   const desc =
@@ -107,7 +110,7 @@ export function render(lang, route, base, live, preview = false) {
   const btn = (style, link, label, ic = "") =>
     `<a class="btn ${style}" href="${link}">${ic ? icon(ic) : ""}${label}</a>`;
   const contact = `<section class="contact"><div class="wrap contact-inner"><div><h2>${c.contact}</h2><p>${c.contactCopy}</p></div>${btn("primary", url("portal") + "?new=1", c.consult, "chat")}</div></section>`;
-  const chat = route !== "admin" && route !== "404";
+  const chat = route !== "admin" && route !== "404" && !confirmEmail;
   const chatLabel = fa ? "مشاور هوش مصنوعی" : "AI consultation";
   const chatPanel = chat ? `<div class="chat-wrap"><button type="button" id="open-chat" aria-expanded="false" aria-controls="consult-chat" hidden>${icon("chat")}${chatLabel}</button><section id="consult-chat" aria-labelledby="chat-heading" hidden><div class="chat-head"><h2 id="chat-heading">${chatLabel}</h2><button type="button" class="chat-close" aria-label="${fa ? "بستن" : "Close"}">×</button></div><div class="chat-content"><div class="chat-history" role="log" aria-live="polite" aria-label="${fa ? "گفت‌وگو" : "Conversation"}"><p class="chat-bubble assistant">${fa ? "کدام کار در کسب‌وکارتان وقت زیادی می‌گیرد؟ سؤال را با دستیار هوش مصنوعی مطرح کنید. برای بررسی تخصصی می‌توانید آن را برای مشاور بفرستید." : "Which task takes the most time in your business? Ask the AI assistant. You can send questions that need a closer look to the consultant."}</p></div><div class="chat-prompts"></div></div><form class="chat-form"><label for="chat-question">${fa ? "سؤال شما · بدون اطلاعات محرمانه" : "Your question · omit confidential details"}</label><textarea id="chat-question" dir="auto" rows="2" maxlength="1000" required></textarea><button>${fa ? "ارسال سؤال" : "Ask question"}</button></form></section></div>` : "";
   const footer = `<footer><div class="wrap foot-inner">${wordmark}<p>${c.credit}</p><nav><a href="${profiles.github}" rel="me">${c.github}</a><a href="${profiles.linkedin}" rel="me">${c.linkedin}</a><a href="${profiles.instagram}" rel="me">${c.instagram}</a><a href="mailto:${profiles.email}">${c.email}</a><a href="${url("privacy")}">${c.privacy}</a><a href="${url("admin")}">${c.admin}</a></nav></div></footer>`;
@@ -202,6 +205,8 @@ export function render(lang, route, base, live, preview = false) {
       + relatedSection(fa ? "کار من در بانکداری و هوش مصنوعی" : "My work in banking and AI", [
         projectLink("darj"), projectLink("sepam"), serviceLink("workflow"),
       ]) + contact;
+  else if (confirmEmail)
+    body = `<section class="account-section wrap section"><div class="signin-box"><h1 id="confirm-title">${pageTitle}</h1><p id="confirm-message" role="status">${fa ? "در حال بررسی پیوند ورود…" : "Checking the sign-in link…"}</p><button class="btn primary" id="confirm-email" type="button" disabled>${fa ? "تأیید و ادامه" : "Confirm and continue"}</button><p><a id="email-return" href="${url("portal")}">${c.portal}</a></p><noscript>${c.nojs}</noscript></div></section>`;
   else if (secure) body = sign();
   else if (route === "privacy")
     body = `<section class="wrap prose section"><h1>${c.privacyTitle}</h1>${c.privacyText.map((p) => `<p>${p}</p>`).join("")}</section>`;
@@ -285,5 +290,6 @@ export function render(lang, route, base, live, preview = false) {
     ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>`
     : "";
   const fontPreload = !route ? `<link rel="preload" href="/assets/${fa ? "vazir" : "poppins400"}.woff2" as="font" type="font/woff2" crossorigin>` : "";
-  return `<!doctype html><html lang="${lang}" dir="${fa ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#091e2c"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${article ? "article" : "website"}"><meta property="og:locale" content="${fa ? "fa_IR" : "en_US"}"><meta name="twitter:card" content="summary_large_image">${schema}${tags}${preview || secure || route === "404" ? '<meta name="robots" content="noindex,nofollow">' : ""}${fontPreload}<link rel="icon" href="/assets/mym-logo.jpg"><link rel="stylesheet" href="/assets/site.css">${chat ? '<link rel="stylesheet" href="/assets/chat.css">' : ""}<script type="module" src="/assets/site.js"></script>${route === "" ? '<link rel="stylesheet" href="/assets/orbit.css"><script type="module" src="/assets/orbit.js"></script>' : ""}${secure ? '<script type="module" src="/assets/workspace.js"></script>' : ""}</head><body data-route="${visitRoute}"><a href="#main" class="skip">${c.skip}</a>${header}<main id="main">${body}${chatPanel}</main>${footer}</body></html>`;
+  const authScript = confirmEmail ? "email-confirm" : secure ? "workspace" : "";
+  return `<!doctype html><html lang="${lang}" dir="${fa ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#091e2c"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${article ? "article" : "website"}"><meta property="og:locale" content="${fa ? "fa_IR" : "en_US"}"><meta name="twitter:card" content="summary_large_image">${schema}${tags}${preview || secure || route === "404" ? '<meta name="robots" content="noindex,nofollow">' : ""}${fontPreload}<link rel="icon" href="/assets/mym-logo.jpg"><link rel="stylesheet" href="/assets/site.css">${chat ? '<link rel="stylesheet" href="/assets/chat.css">' : ""}<script type="module" src="/assets/site.js"></script>${route === "" ? '<link rel="stylesheet" href="/assets/orbit.css"><script type="module" src="/assets/orbit.js"></script>' : ""}${authScript ? `<script type="module" src="/assets/${authScript}.js"></script>` : ""}</head><body data-route="${visitRoute}"><a href="#main" class="skip">${c.skip}</a>${header}<main id="main">${body}${chatPanel}</main>${footer}</body></html>`;
 }

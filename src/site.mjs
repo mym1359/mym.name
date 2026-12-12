@@ -22,7 +22,7 @@ document.addEventListener("click", (e) => {
 if (
   __ANALYTICS__ &&
   document.visibilityState === "visible" &&
-  !["portal", "admin", "404"].includes(document.body.dataset.route)
+  !["portal", "admin", "auth/confirm", "404"].includes(document.body.dataset.route)
 ) {
   fetch("/api/visit/", {
     method: "POST",

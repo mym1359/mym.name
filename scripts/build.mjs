@@ -61,6 +61,7 @@ await build({
     path.join(root, "src/site.mjs"),
     path.join(root, "src/orbit.mjs"),
     path.join(root, "src/workspace.mjs"),
+    path.join(root, "src/email-confirm.mjs"),
   ],
   bundle: true,
   platform: "browser",
@@ -95,7 +96,7 @@ await writeFile(
 );
 if (!preview) {
   const entries = routes
-    .filter((r) => !["admin", "portal"].includes(r))
+    .filter((r) => !["admin", "portal", "auth/confirm"].includes(r))
     .flatMap((r) =>
       ["en", "fa"].map(
         (l) =>

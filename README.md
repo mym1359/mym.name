@@ -79,4 +79,6 @@ Open **Quote terms** to include a delivery schedule, revision rounds, assumption
 - To move to a different domain, add and verify it in the same Vercel project, update the canonical origin in `scripts/build.mjs`, update the redirects in `vercel.json` and the `SITE_URL` environment variable, and change Supabase’s permitted redirects and Site URL. Preserve the same Supabase project to retain accounts and conversations.
 - `.openai/hosting.json` identifies the owner’s private review site. Vercel does not use this manifest.
 
+For first-party email links and SMTP setup, use the [MYM email operations guide](docs/operations/email/README.md).
+
 Provider references: [Supabase email login](https://supabase.com/docs/guides/auth/auth-email-passwordless), [Google login](https://supabase.com/docs/guides/auth/social-login/auth-google), [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [Vercel Git deployments](https://vercel.com/docs/deployments) and [custom domains](https://vercel.com/docs/domains/working-with-domains).

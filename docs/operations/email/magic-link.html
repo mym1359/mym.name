@@ -1,0 +1,12 @@
+<div dir="rtl" lang="fa">
+  <h2>ورود به حساب MYM</h2>
+  <p>پیوند ورود یک‌بارمصرف است.</p>
+  {{ if eq .RedirectTo "https://crm.mym.name/auth/callback" }}
+  <p><a href="https://crm.mym.name/auth/confirm#token_hash={{ .TokenHash }}&amp;type=email">ادامه به مدیریت مشتریان MYM</a></p>
+  {{ else }}
+  <p><a href="{{ .SiteURL }}/auth/confirm/?next={{ .RedirectTo | urlquery }}#token_hash={{ .TokenHash }}&amp;type=email">ورود به حساب MYM</a></p>
+  {{ end }}
+</div>
+<div dir="ltr" lang="en">
+  <p>Open the single-use link to sign in to your MYM account.</p>
+</div>

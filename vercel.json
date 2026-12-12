@@ -88,7 +88,7 @@
       ]
     },
     {
-      "source": "/:privatePage((?:fa/)?(?:admin|portal)(?:/.*)?)",
+      "source": "/:privatePage((?:fa/)?(?:admin|portal|auth/confirm)(?:/.*)?)",
       "headers": [
         {
           "key": "X-Robots-Tag",
