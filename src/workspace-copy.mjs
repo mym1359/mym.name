@@ -54,6 +54,7 @@ export const ui = {
     loading: "Loading…",
     signed: "Signed in as",
     notice: "Check your inbox for a sign-in link. Open it in this browser.",
+    emailSignInLimit: "The sign-in email limit has been reached. Try again later or sign in with Google.",
     denied:
       "This account has client access. Use the client portal to manage your own requests.",
     clientLink: "Open client portal",
@@ -146,6 +147,7 @@ export const ui = {
     loading: "در حال بارگذاری…",
     signed: "واردشده با",
     notice: "لینک ورود به ایمیل شما فرستاده شد. آن را در همین مرورگر باز کنید.",
+    emailSignInLimit: "سقف ارسال ایمیل ورود پر شده است. مدتی بعد دوباره تلاش کنید یا با گوگل وارد شوید.",
     denied:
       "این حساب دسترسی مشتری دارد. درخواست‌های خود را در پنل مشتری ببینید.",
     clientLink: "ورود به پنل مشتری",

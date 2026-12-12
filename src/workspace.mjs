@@ -415,6 +415,10 @@ async function connect() {
         email: $("#email").value.trim(),
         options: { emailRedirectTo: returnUrl },
       });
+      if (error?.code === "over_email_send_rate_limit" || error?.status === 429) {
+        notify(t.emailSignInLimit);
+        return;
+      }
       if (error) throw error;
       notify(t.notice);
     });
