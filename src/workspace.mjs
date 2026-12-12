@@ -12,9 +12,17 @@ const root = document.querySelector("#workspace"),
 const adminPage = document.body.dataset.route === "admin",
   locale = lang === "fa" ? "fa-IR" : "en-US",
   base = lang === "fa" ? "/fa/" : "/";
-const notificationRequest = adminPage ? new URLSearchParams(location.search).get("request") : null;
-const linkedRequest = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(notificationRequest ?? "")
-  ? notificationRequest.toLowerCase() : "";
+function linkedRequest() {
+  const id = new URLSearchParams(location.search).get("request") ?? "";
+  return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ? id.toLowerCase() : "";
+}
+function wantsNewRequest() {
+  return !adminPage && new URLSearchParams(location.search).get("new") === "1";
+}
+function authReturnPath() {
+  const id = linkedRequest();
+  return location.pathname + (id ? `?request=${id}` : wantsNewRequest() ? "?new=1" : "");
+}
 const escape = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -191,9 +199,21 @@ async function draw() {
     adminPage ? rpc("metrics") : null,
   ]);
   if (rev !== epoch) return;
+  const id = selected?.id;
+  let match = list.slice(0, 15).find((r) => r.id === id);
+  if (!match && id && !demo && !adminPage && !filter && !search && !page && id === linkedRequest()) {
+    const linked = await rpc("list_requests", {
+      p_status: "",
+      p_search: id,
+      p_offset: 0,
+      p_own_only: true,
+    });
+    if (rev !== epoch || selected?.id !== id) return;
+    match = linked.find((r) => r.id === id);
+  }
   rows = list.slice(0, 15);
   hasNext = list.length > 15;
-  selected = rows.find((r) => r.id === selected?.id) || rows[0] || null;
+  selected = match || rows[0] || null;
   root.innerHTML = `${demo ? `<p class="preview-note">${t.preview}</p>` : ""}<div class="workspace-head"><div><h2>${adminPage ? t.admin : t.client}</h2>${!demo ? `<p>${t.signed} <bdi>${escape(userEmail)}</bdi></p>` : ""}</div><div class="form-actions">${!adminPage ? `<button class="btn primary" data-act="new">${t.compose}</button>` : `<button class="btn primary" type="button" data-act="quote-manual">${quoteLabels.new}</button>`}${admin && !adminPage && !demo ? `<a class="btn outline" href="${base}admin/">${t.dashboardLink}</a>` : ""}${admin && adminPage && !demo ? `<a class="btn outline" href="https://crm.mym.name/admin">${t.crmLink}</a>` : ""}<button class="btn outline" data-act="refresh">${t.refresh}</button><button class="link-button" data-act="exit">${demo ? t.exit : t.logout}</button></div></div><p class="status-line" id="app-note" role="status"></p>${stats ? summary(stats) : ""}<div id="composer">${composer ? compose() : ""}</div><div class="inbox">${inbox()}<section class="panel thread" id="thread" aria-live="polite">${selected ? t.loading : thread()}</section></div>`;
   if (selected) await loadThread();
 }
@@ -202,14 +222,14 @@ async function boot() {
     root.innerHTML = `<div class="panel"><p>${t.denied}</p><div class="form-actions"><a class="btn primary" href="${base}portal/">${t.clientLink}</a><button class="link-button" data-act="exit">${t.logout}</button></div><p id="app-note" role="status"></p></div>`;
     return;
   }
-  if (linkedRequest && !demo) {
-    search = linkedRequest;
-    selected = { id: linkedRequest };
+  const id = linkedRequest();
+  if (id && !demo) {
+    if (adminPage) search = id;
+    selected = { id };
   }
   chatDraft = !adminPage && !demo ? readDraft() : null;
   if (chatDraft) formKey = chatDraft.id;
-  composer = Boolean(chatDraft) ||
-    !adminPage && new URLSearchParams(location.search).get("new") === "1";
+  composer = Boolean(chatDraft) || wantsNewRequest();
   try {
     await draw();
   } catch {
@@ -230,6 +250,9 @@ root.addEventListener("click", async (e) => {
     const next = rows.find((r) => r.id === button.dataset.id);
     if (!next) return;
     selected = next;
+    if (!adminPage && !demo && !composer) {
+      history.replaceState(null, "", `?request=${next.id}`);
+    }
     replyKey = null;
     threadMessages = [];
     earliest = null;
@@ -268,6 +291,8 @@ root.addEventListener("click", async (e) => {
       $("#composer").innerHTML = composer ? compose() : "";
       if (composer) {
         $("#new-form select").focus();
+      } else if (wantsNewRequest() && !demo) {
+        history.replaceState(null, "", location.pathname);
       }
       return;
     }
@@ -319,6 +344,7 @@ root.addEventListener("submit", async (e) => {
       search = "";
       page = 0;
       selected = { id };
+      if (!demo) history.replaceState(null, "", `?request=${id}`);
     } else if (f.id === "reply-form") {
       if (!v.body.trim()) return;
       replyKey ??= crypto.randomUUID();
@@ -331,7 +357,7 @@ root.addEventListener("submit", async (e) => {
     } else if (f.id === "status-form")
       await rpc("set_status", { p_request: selected.id, p_status: v.status });
     await draw();
-    notify(t.saved);
+    notify(f.id === "new-form" ? t.requestSubmitted : t.saved);
   });
 });
 async function connect() {
@@ -357,7 +383,7 @@ async function connect() {
       (event === "SIGNED_IN" && session?.user?.id !== current)
     ) {
       current = session?.user?.id || null;
-      location.replace(location.pathname + (current && linkedRequest ? `?request=${linkedRequest}` : ""));
+      location.replace(current ? authReturnPath() : location.pathname);
     }
   });
   if (data?.session) {
@@ -380,10 +406,7 @@ async function connect() {
       ? "سؤال شما برای بازبینی آماده است. وارد شوید، سپس آن را از پنل برای مشاور ارسال کنید."
       : "Your question is ready for review. Sign in, then submit it to the consultant from your workspace.");
   }
-  const returnUrl =
-    location.origin +
-    location.pathname +
-    (linkedRequest ? `?request=${linkedRequest}` : new URLSearchParams(location.search).get("new") === "1" ? "?new=1" : "");
+  const returnUrl = location.origin + authReturnPath();
   $("#email-login").addEventListener("submit", (e) => {
     e.preventDefault();
     const btn = e.target.querySelector("button");
