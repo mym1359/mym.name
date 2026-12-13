@@ -7,7 +7,11 @@ const dateFormat = new Intl.DateTimeFormat("fa-IR", {
 });
 const topicNames = {
   workflow: "گردش‌کار",
+  website: "طراحی وب‌سایت",
+  ecommerce: "طراحی سایت فروش",
   assistant: "دستیار هوش مصنوعی",
+  ai_assistant: "دستیار",
+  chatbot: "چت‌بات",
   analytics: "تحلیل داده",
   other: "سایر",
 };

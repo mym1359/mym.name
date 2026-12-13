@@ -163,7 +163,30 @@ function compose() {
   const subject = chatDraft ? (lang === "fa" ? "سؤال از دستیار مشاوره" : "Consultation assistant referral") : "";
   const country = quoteOptions([["", quoteLabels.choose], ...countryOptions(lang)], escape);
   const services = quoteOptions([["", quoteLabels.choose], ...serviceOptions(lang)], escape);
-  return `<section class="panel" id="compose"><h2>${t.compose}</h2><form class="stack" id="new-form"><label>${t.topic}<select name="topic" required><option value="">${t.chooseTopic}</option>${options(t.topics, chatDraft ? "workflow" : "")}</select></label><label>${t.subject}<input name="subject" value="${escape(subject)}" required minlength="3" maxlength="160" dir="auto"></label><div class="quote-intake"><label>${quoteLabels.service}<select name="service">${services}</select></label><label>${quoteLabels.country}<select name="country">${country}</select></label></div><label>${t.message}<textarea name="body" required maxlength="5000" dir="auto">${escape(chatDraft?.body || "")}</textarea></label><p class="mini">${t.safe}</p><div class="form-actions"><button class="btn primary">${t.send}</button><button type="button" class="btn outline" data-act="cancel">${t.cancel}</button></div></form></section>`;
+  return `<section class="panel" id="compose">
+    <h2>${t.compose}</h2>
+    <form class="stack" id="new-form">
+      <label>${t.topic}<select name="topic" required><option value="">${t.chooseTopic}</option>${options(t.topics, chatDraft ? "workflow" : "")}</select></label>
+      <label>${t.subject}<input name="subject" value="${escape(subject)}" required minlength="3" maxlength="160" dir="auto"></label>
+      <div class="quote-intake">
+        <label>${quoteLabels.service}<select name="service">${services}</select></label>
+        <label>${quoteLabels.country}<select name="country">${country}</select></label>
+      </div>
+      <fieldset class="request-contact" aria-describedby="contact-purpose">
+        <legend>${t.contactDetails}</legend>
+        <div class="quote-intake">
+          <label>${t.fullName}<input name="client_name" autocomplete="name" required minlength="2" maxlength="120" dir="auto"></label>
+          <label>${t.phone}<input name="client_phone" type="tel" autocomplete="tel" required maxlength="28" dir="ltr"></label>
+          <label>${t.industry}<input name="client_industry" required minlength="2" maxlength="120" dir="auto"></label>
+          <label>${t.company}<input name="client_company" autocomplete="organization" maxlength="120" dir="auto"></label>
+        </div>
+        <p class="mini" id="contact-purpose">${t.contactPurpose}</p>
+      </fieldset>
+      <label>${t.message}<textarea name="body" required maxlength="5000" dir="auto">${escape(chatDraft?.body || "")}</textarea></label>
+      <p class="mini">${t.safe}</p>
+      <div class="form-actions"><button class="btn primary">${t.send}</button><button type="button" class="btn outline" data-act="cancel">${t.cancel}</button></div>
+    </form>
+  </section>`;
 }
 function inbox() {
   return `<section class="panel"><h2>${t.requests}</h2><form id="search-form" class="toolbar"><label>${t.filter}<select name="status">${options({ "": t.all, ...statusLabels }, filter)}</select></label><label>${t.search}<input type="search" name="search" maxlength="160" placeholder="${t.searchHint}" value="${escape(search)}"></label><button class="status-btn">${t.apply}</button></form><div>${rows.map((r) => `<button class="request-row" data-id="${escape(r.id)}" aria-current="${selected?.id === r.id}"><strong>${escape(r.subject)}</strong><span class="row-head"><span class="badge ${r.status}">${t[r.status]}</span><time>${date(r.updated_at)}</time></span>${adminPage ? `<span class="mini">${escape(r.client_email)}</span>` : ""}</button>`).join("") || `<p class="empty">${!filter && !search && !adminPage ? t.empty : t.none}</p>`}</div><div class="pager"><button data-act="prev" ${page ? "" : "disabled"}>${t.previous}</button><span>${t.page} ${num(page + 1)}</span><button data-act="next" ${hasNext ? "" : "disabled"}>${t.next}</button></div></section>`;
@@ -214,7 +237,11 @@ async function draw() {
   rows = list.slice(0, 15);
   hasNext = list.length > 15;
   selected = match || rows[0] || null;
-  root.innerHTML = `${demo ? `<p class="preview-note">${t.preview}</p>` : ""}<div class="workspace-head"><div><h2>${adminPage ? t.admin : t.client}</h2>${!demo ? `<p>${t.signed} <bdi>${escape(userEmail)}</bdi></p>` : ""}</div><div class="form-actions">${!adminPage ? `<button class="btn primary" data-act="new">${t.compose}</button>` : `<button class="btn primary" type="button" data-act="quote-manual">${quoteLabels.new}</button>`}${admin && !adminPage && !demo ? `<a class="btn outline" href="${base}admin/">${t.dashboardLink}</a>` : ""}${admin && adminPage && !demo ? `<a class="btn outline" href="https://crm.mym.name/admin">${t.crmLink}</a>` : ""}<button class="btn outline" data-act="refresh">${t.refresh}</button><button class="link-button" data-act="exit">${demo ? t.exit : t.logout}</button></div></div><p class="status-line" id="app-note" role="status"></p>${stats ? summary(stats) : ""}<div id="composer">${composer ? compose() : ""}</div><div class="inbox">${inbox()}<section class="panel thread" id="thread" aria-live="polite">${selected ? t.loading : thread()}</section></div>`;
+  root.innerHTML = `${demo ? `<p class="preview-note">${t.preview}</p>` : ""}<div class="workspace-head"><div><h2>${adminPage ? t.admin : t.client}</h2>${!demo ? `<p>${t.signed} <bdi>${escape(userEmail)}</bdi></p>` : ""}</div><div class="form-actions">${!adminPage ? `<button class="btn primary" data-act="new">${t.compose}</button>` : `<button class="btn primary" type="button" data-act="quote-manual">${quoteLabels.new}</button>`}${admin && !adminPage && !demo ? `<a class="btn outline" href="${base}admin/">${t.dashboardLink}</a>` : ""}${admin && adminPage && !demo ? `<a class="btn outline" href="https://crm.mym.name/admin">${t.crmLink}</a>` : ""}<button class="btn outline" data-act="refresh">${t.refresh}</button><button class="link-button" data-act="exit">${demo ? t.exit : t.logout}</button></div></div><p class="status-line" id="app-note" role="status"></p>${stats ? summary(stats) : ""}<div id="composer">${composer ? compose() : ""}</div>
+    <div class="inbox${adminPage ? "" : " client-inbox"}">
+      ${inbox()}
+      <section class="panel thread" id="thread" aria-label="${t.history}" aria-live="polite" tabindex="-1">${selected ? t.loading : thread()}</section>
+    </div>`;
   if (selected) await loadThread();
 }
 async function boot() {
@@ -262,6 +289,7 @@ root.addEventListener("click", async (e) => {
     $("#thread").textContent = t.loading;
     try {
       await loadThread();
+      if (!adminPage && selected?.id === next.id) $("#thread").focus();
     } catch (e) {
       notify(messageFor(e));
     }
@@ -320,7 +348,16 @@ root.addEventListener("submit", async (e) => {
       return;
     }
     if (f.id === "new-form") {
-      if (v.subject.trim().length < 3 || !v.body.trim()) {
+      const fullName = v.client_name.trim(), industry = v.client_industry.trim();
+      const phone = v.client_phone.trim()
+        .replace(/[۰-۹٠-٩]/g, digit => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10))
+        .replace(/[ ()-]/g, "").replace(/^00/, "+");
+      if (!/^\+?[0-9]{7,15}$/.test(phone)) {
+        notify(t.invalidPhone);
+        f.elements.client_phone.focus();
+        return;
+      }
+      if (fullName.length < 2 || industry.length < 2 || v.subject.trim().length < 3 || !v.body.trim()) {
         notify(t.failure);
         return;
       }
@@ -335,6 +372,10 @@ root.addEventListener("submit", async (e) => {
         p_topic: v.topic,
         p_subject: v.subject.trim(),
         p_body: body,
+        p_client_name: fullName,
+        p_client_phone: phone,
+        p_client_industry: industry,
+        p_client_company: v.client_company.trim(),
       });
       if (chatDraft) clearDraft(chatDraft.id);
       chatDraft = null;

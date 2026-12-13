@@ -1075,6 +1075,12 @@ footer {
   gap: 16px;
   align-items: start;
 }
+.client-inbox {
+  grid-template-columns: minmax(0, 1fr);
+}
+.client-inbox .thread {
+  scroll-margin-top: 85px;
+}
 .inbox > .panel {
   margin: 0;
 }
@@ -1528,9 +1534,24 @@ footer {
 }
 .quote-form input,
 .quote-form select,
+.request-contact input,
 .quote-intake select {
   width: 100%;
   min-width: 0;
+}
+.request-contact {
+  min-inline-size: 0;
+  margin: 0;
+  padding: .8rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.request-contact legend {
+  padding-inline: .35rem;
+  font-weight: 600;
+}
+.request-contact .mini {
+  margin: .7rem 0 0;
 }
 .quote-breakdown {
   margin: 0;
