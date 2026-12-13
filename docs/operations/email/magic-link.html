@@ -1,12 +1,50 @@
-<div dir="rtl" lang="fa">
-  <h2>ورود به حساب MYM</h2>
-  <p>پیوند ورود یک‌بارمصرف است.</p>
-  {{ if eq .RedirectTo "https://crm.mym.name/auth/callback" }}
-  <p><a href="https://crm.mym.name/auth/confirm#token_hash={{ .TokenHash }}&amp;type=email">ادامه به مدیریت مشتریان MYM</a></p>
-  {{ else }}
-  <p><a href="{{ .SiteURL }}/auth/confirm/?next={{ .RedirectTo | urlquery }}#token_hash={{ .TokenHash }}&amp;type=email">ورود به حساب MYM</a></p>
-  {{ end }}
-</div>
-<div dir="ltr" lang="en">
-  <p>Open the single-use link to sign in to your MYM account.</p>
-</div>
+{{ $isCRM := eq .RedirectTo "https://crm.mym.name/auth/callback" }}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6f9fc" style="width:100%;background-color:#f6f9fc;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #cedce2;border-radius:12px;border-collapse:separate;">
+        <tr>
+          <td bgcolor="#091e2c" style="padding:26px 26px 24px;background-color:#091e2c;border-radius:11px 11px 0 0;">
+            <table role="presentation" dir="ltr" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td valign="middle"><img src="https://www.mym.name/assets/mym-logo.jpg" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;border-radius:10px;"></td>
+                <td valign="middle" style="padding-left:9px;color:#f7fafc;font-family:Arial,sans-serif;font-size:30px;font-weight:bold;letter-spacing:-1px;line-height:1;">mym<span style="color:#f5a623;">.</span></td>
+              </tr>
+            </table>
+            <div dir="rtl" lang="fa" style="text-align:right;font-family:Vazirmatn,Tahoma,Arial,sans-serif;color:#f7fafc;">
+              {{ if $isCRM }}
+              <h1 style="margin:22px 0 0;font-size:24px;line-height:1.55;">ورود به حساب MYM</h1>
+              {{ else }}
+              <p style="margin:20px 0 5px;color:#d2dde4;font-size:15px;line-height:1.8;">درود بر شما</p>
+              <h1 style="margin:0;font-size:26px;line-height:1.55;">امروز هوشمند شو، <em style="color:#ffae74;font-style:normal;">فردا جلوتر باش</em></h1>
+              {{ end }}
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td dir="rtl" lang="fa" align="right" style="padding:24px 26px 26px;font-family:Vazirmatn,Tahoma,Arial,sans-serif;color:#10212e;text-align:right;">
+            {{ if $isCRM }}
+            <p style="margin:0 0 18px;font-size:16px;line-height:1.9;">پیوند ورود یک‌بارمصرف است.</p>
+            {{ else }}
+            <p style="margin:0 0 18px;font-size:16px;line-height:1.9;">جهت ورود به سایت <span dir="ltr" style="display:inline-block;">mym.name</span> – مشاوره هوش مصنوعی، بر روی لینک زیر کلیک کنید.</p>
+            {{ end }}
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td bgcolor="#f5a623" style="background-color:#f5a623;border-radius:7px;font-family:Vazirmatn,Tahoma,Arial,sans-serif;mso-padding-alt:12px 18px;">
+                  {{ if $isCRM }}
+                  <a href="https://crm.mym.name/auth/confirm#token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:12px 18px;color:#10212e;font-size:15px;font-weight:bold;line-height:1.6;text-decoration:none;mso-padding-alt:0;">ادامه به مدیریت مشتریان MYM</a>
+                  {{ else }}
+                  <a href="{{ .SiteURL }}/auth/confirm/?next={{ .RedirectTo | urlquery }}#token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:12px 18px;color:#10212e;font-size:15px;font-weight:bold;line-height:1.6;text-decoration:none;mso-padding-alt:0;">ورود به حساب MYM</a>
+                  {{ end }}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td dir="ltr" lang="en" align="left" style="padding:16px 26px;border-top:1px solid #cedce2;color:#506572;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;text-align:left;">Open the single-use link to sign in to your MYM account.</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
